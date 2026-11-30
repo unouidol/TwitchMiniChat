@@ -31,7 +31,7 @@ class MainDexSpeciesCasesTest {
         assertEquals("fcm_sender.main_dex_key", backend.getString("function"))
         // The backend ran with the species table the app's own copy holds, blob for blob.
         assertEquals(backend.getString("speciesTableBlob"), gitBlobOf(BACKEND_TABLE_RESOURCE))
-        assertEquals(3_223, cases.size)
+        assertEquals(3_226, cases.size)
         assertEquals(4, cases.values.count { key -> key == null })
     }
 
