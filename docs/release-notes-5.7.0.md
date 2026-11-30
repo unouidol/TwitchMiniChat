@@ -64,7 +64,7 @@ Twitch Mini Chat (TMC) is an Android app that combines a lightweight Twitch clie
 - **Alert settings stay in step with the server more reliably.** Sometimes TMC has to finish a change in the background, for example switching off the alerts of an account you removed while offline. That work no longer runs twice at once, and no longer clashes with signing in again, removing an account or erasing this phone's data.
 
 **Privacy and your data**
-- **The Privacy Policy and the Data Deletion page are updated** (2026-11-30 and 2026-11-26). They say what Missing Alt Dex form alerts send while they are on, and when the server deletes that list: once no device has them on for the account, or when you delete your data. Because of this, **the terms screen appears once** after the update.
+- **The Privacy Policy (2026-11-30) and the Data Deletion page (2026-11-26) are updated.** They say what Missing Alt Dex form alerts send while they are on, and when the server deletes that list: once no device has them on for the account, or when you delete your data. Because of this, **the terms screen appears once** after the update. The Privacy Policy also says that alert registrations now include the TMC version installed.
 
 ## Known issues
 
