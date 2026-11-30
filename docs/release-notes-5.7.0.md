@@ -1,9 +1,12 @@
 # Release notes for 5.7.0
 
-**This is the draft body of the `v5.7.0` release. Federico has not approved it yet.** The release
-body is everything between the two markers below, published exactly as it stands. Nothing
-outside the markers belongs in the release. The two checksums are placeholders until the
-artifacts are verified. They are then filled from those artifacts, never from a rebuild.
+**This is the body of the `v5.7.0` release, as Federico approved it on 2026-11-30 and as it was
+published that day.** The release body is everything between the two markers below, published
+exactly as it stands. Nothing outside the markers belongs in the release.
+
+**The two checksums** are those of R, built on `nbpromec1` from `main-v5` at `059a8d3` with a
+clean tree, verified on 2026-11-30, and installed over the published 5.6.1 on the test phone
+(`docs/manual-plan-5.7.0.md`, *Results*). They were not taken from a rebuild.
 
 **What it was written from.** The pull requests merged on `main-v5` since `v5.6.1`, read on
 2026-11-30: `git log --first-parent v5.6.1..main-v5`, up to `834473b` (#152). For users, that is
@@ -43,7 +46,6 @@ of `git diff v5.6.1..main-v5 -- app/src/main`. None of this was run.
   removal's order among what is preserved.
 
 <!-- release body begins -->
-
 ## What is Twitch Mini Chat?
 
 Twitch Mini Chat (TMC) is an Android app that combines a lightweight Twitch client with companion tools for the Pokémon Community Game (PCG) extension, built for people who use several accounts at once.
@@ -86,8 +88,8 @@ Twitch Mini Chat (TMC) is an Android app that combines a lightweight Twitch clie
 Requires Android 8.0 or later. SHA-256 checksums are in `SHA256SUMS.txt`:
 
 ```
-<arm64-v8a sha256, filled from the verified artifact>  TwitchMiniChat-Android-arm64-v8a.apk
-<armeabi-v7a sha256, filled from the verified artifact>  TwitchMiniChat-Android-armeabi-v7a.apk
+c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c  TwitchMiniChat-Android-arm64-v8a.apk
+a2f4f6999a1b792f63fe3dae6aebbde0fd2c668d597da2f0ec70e8673af4815a  TwitchMiniChat-Android-armeabi-v7a.apk
 ```
 
 ## How to install

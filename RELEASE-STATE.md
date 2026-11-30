@@ -91,7 +91,9 @@ signer's certificate digest, and the package, version and commit the APK reports
   and no crash.
 - **Published without a rebuild.** The assets are copies of those files, compared with `cmp`. The
   release body is `docs/release-notes-5.7.0.md` at `059a8d3`, between its markers, with the two
-  checksum placeholders filled from the artifacts and nothing else changed.
+  checksum placeholders filled from the artifacts and the blank lines next to the markers trimmed.
+  The file on `main-v5` was then brought to that text, without the blank line after the opening
+  marker, so the two are equal.
 - **Checked after publication:**
   - `releases/latest` returns `v5.7.0`, not a draft and not a prerelease;
   - the published body equals that text, apart from the final newline GitHub drops;
@@ -184,9 +186,10 @@ and one for armeabi-v7a, all on `releases/latest/download/…`, and both APK nam
   - **Live:** the `Cloudflare Pages` check on `0912272` completed with success at 15:27:00 UTC. A
     fetch at 15:27:16 UTC with a cache-busting query string and `cf-cache-status: DYNAMIC` served
     5.7.0 twice. Apart from Cloudflare's two snippets, it was the merged `index.html`.
-- **The release notes file on `main-v5` is still the draft.** `docs/release-notes-5.7.0.md` says it
-  is not approved, and holds the two checksum placeholders. The published body is that text with
-  the checksums filled in, as *Published* says.
+- **The release notes file matches the release: CLOSED with this record.**
+  `docs/release-notes-5.7.0.md` no longer reads as a draft, carries the two published checksums,
+  and the text between its markers equals the published body (`gh release view v5.7.0`), apart from
+  the final newline.
 - **The device rounds' open items** (`docs/manual-plan-5.7.0.md`, *Results*):
   - check 6, the starter panel, and the renamed base forms of check 5 were not observed, and are
     covered by unit tests only;
