@@ -257,6 +257,15 @@ the source, and anything merged after `834473b` is not here.
   #140 `11ab326`, #142 `c26d294`, #143 `2eef763`, #144 `3e5dfa7`.
 - **Not yet on `main-v5`:** the version raised to 5.7.0, the release notes, and the device round.
 
+**Merged after that reading, read on 2026-11-30 at `main-v5` `6188e4c`:** 22 commits in
+`git log --first-parent v5.6.1..main-v5`. The three after `834473b`:
+- **For users:** the app version in alert registrations, and the privacy sentence that says so:
+  #155 `6188e4c`. Its server side is tmc-backend #10, outside this repository (see the 5.7.0
+  release section).
+- **The release itself:** `versionCode` 11 and `versionName` 5.7.0, the draft notes and the device
+  round: #154 `c8ac1d0`.
+- **Documentation only:** #153 `41245cc`.
+
 **One thing waits on a branch behind a condition: the web copy of two policy pages, for 5.7.0.**
 
 - **What:** `tmc/privacy.html` and `tmc/data-deletion.html`, on the branch
@@ -294,6 +303,9 @@ the source, and anything merged after `834473b` is not here.
   derives unchanged. Committed as `d2fee71` and pushed; that repository's `main` is still at
   `f3a6793`. If that pull request merges with other text, or does not merge, the branch is
   stale: the comparison at publication decides.
+- **Read on 2026-11-30, at `main-v5` `6188e4c`:** #155 merged as `6188e4c`. The bundled
+  `privacy.html` there is blob `ba11999`, and `data_deletion.html` blob `edec70d`, the same blobs as
+  at `f8ffe82`, from which `d2fee71` was derived. The comparison at publication is still owed.
 
 The web copy of the data deletion page, which waited here until 2026-11-20, was published at the
 5.6.1 release: see *Publication, in order* under the 5.6.1 release.
@@ -758,7 +770,25 @@ halves were read from the clone.
   - **Where that rule comes from:** 5d's plan records it, by the owner's reading of #84. The plan
     notes that this sentence is not in #84's description or in the entry.
 
-## 5.7.0 release — prepared on `release/5.7.0`; not built, not installed, not published
+## 5.7.0 release — merged on `main-v5`, device rounds passed; not built, not installed, not published
+
+**Where it stands, read on 2026-11-30 at `main-v5` `6188e4c`:**
+- **The release pull request merged:** #154 as `c8ac1d0`, with `versionCode` 11 and `versionName`
+  `5.7.0`.
+- **The dev device round ran on D,** the dev debug build of `c8ac1d0`. Its results are in
+  `docs/manual-plan-5.7.0.md`, *Results*. Check 1 is partial: the gate is to be confirmed on the
+  release build over stable 5.6.1.
+- **#155 merged after it, as `6188e4c`:** alert registrations carry the app version
+  (`app_version_name`, `app_version_code`), and the privacy policy says so. A reduced round on E,
+  the dev debug build of `6188e4c`, passed (same file, *Results*).
+- **Its server side, tmc-backend #10, is merged and deployed on stream 2026-11-30 15:16,
+  `f282a8a`.** The merge was read with `gh`. The deployment is Federico's account: stream cannot
+  be reached from `nbpromec1`. Until it was deployed, the server ignored the two keys.
+- **Not yet done:** R, its checks and its install over the published 5.6.1 (steps 4 to 6), then
+  publication.
+
+Until 2026-11-30 this heading read "prepared on `release/5.7.0`; not built, not installed, not
+published". The preparation below is kept as it was written.
 
 **Prepared on 2026-11-30,** from `main-v5` at `834473b` (#152). The branch holds:
 - `versionCode` 11 and `versionName` `5.7.0`;

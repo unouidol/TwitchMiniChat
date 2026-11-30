@@ -11,8 +11,10 @@ artifacts are verified. They are then filled from those artifacts, never from a 
 others are documentation only. The strings quoted in bold are those in
 `app/src/main/res/values/strings.xml` at `834473b`. The privacy sentences follow the bundled
 `privacy.html` and `data_deletion.html`, dated 2026-11-30 and 2026-11-26. The privacy page's
-date moved on 2026-11-30, when its registration sentence began to name the app version
-(`feat/registration-app-version`); the user-facing text here changed only in that date.
+date moved on 2026-11-30, when its registration sentence began to name the app version: #155
+`6188e4c`, merged after `834473b`. For that change the user-facing text here changed in two
+places, both in the paragraph on the policies: the two dates, and one sentence added at its end,
+"The Privacy Policy also says that alert registrations now include the TMC version installed."
 
 **Rulings that still hold:**
 - **No speed figures** (Federico's ruling 6, 2026-11-13).
