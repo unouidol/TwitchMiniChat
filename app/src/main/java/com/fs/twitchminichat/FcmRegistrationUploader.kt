@@ -388,6 +388,36 @@ object FcmRegistrationUploader {
     }
 
     /**
+     * The body of one `register_fcm` request, before the device secret that a Bearer session
+     * adds.
+     *
+     * `app_version_name` and `app_version_code` tell the server which build of the app this
+     * phone runs, so that the TMC Control Center can show it. tmc-backend before the change that
+     * stores them ignores both keys: `PushEndpointService.register_fcm` reads only the device,
+     * token and profile fields.
+     *
+     * @param appVersionName the installed `versionName`, as in "5.7.0" or "5.7.0-dev".
+     * @param appVersionCode the installed `versionCode`.
+     */
+    internal fun registrationPayload(
+        deviceId: String,
+        deviceName: String,
+        token: String,
+        profileId: String,
+        appVersionName: String = BuildConfig.VERSION_NAME,
+        appVersionCode: Int = BuildConfig.VERSION_CODE
+    ): JSONObject {
+        return JSONObject().apply {
+            put("device_id", deviceId)
+            put("device_name", deviceName)
+            put("fcm_token", token)
+            put("profile_id", profileId)
+            put("app_version_name", appVersionName)
+            put("app_version_code", appVersionCode)
+        }
+    }
+
+    /**
      * The body of one `set_spawn_alert_mode` request for [selection].
      *
      * `alt_dex_form_alerts_enabled` is always sent, false included: an absent field keeps what
@@ -813,12 +843,12 @@ object FcmRegistrationUploader {
             sessionReader = BackendSessionStore(context)
         ).resolve(normalizedProfileId)
 
-        val payload = JSONObject().apply {
-            put("device_id", DeviceCredentialStore.getOrCreateDeviceId(context))
-            put("device_name", buildDeviceName(context))
-            put("fcm_token", token)
-            put("profile_id", normalizedProfileId)
-        }
+        val payload = registrationPayload(
+            deviceId = DeviceCredentialStore.getOrCreateDeviceId(context),
+            deviceName = buildDeviceName(context),
+            token = token,
+            profileId = normalizedProfileId
+        )
 
         val authorizationHeader = when (authDecision) {
             BackendSessionAuthDecision.Missing -> {

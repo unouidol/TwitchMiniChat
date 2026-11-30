@@ -86,14 +86,23 @@ class AltDexPolicyDisclosureTest {
         )
     }
 
-    /** The two pages changed together carry the same "Last updated" date. */
+    /**
+     * Each page carries the date of its own last change.
+     *
+     * A2 changed the two pages together, on 2026-11-26, and this test then required one date for
+     * both. On 2026-11-30 the privacy policy alone changed again, to name the app version a
+     * registration carries, so its date moved and the deletion page's did not: a date says when
+     * that page's text last changed. The two copies of one page, bundled and published, still
+     * carry one date (`AGENTS.md`).
+     */
     @Test
-    fun theTwoChangedPagesCarryOneDate() {
+    fun eachChangedPageCarriesTheDateOfItsOwnLastChange() {
         val date = Regex("""Last updated: (\d{4}-\d{2}-\d{2})""")
         val privacy = date.find(policy("privacy.html"))?.groupValues?.get(1)
         val deletion = date.find(policy("data_deletion.html"))?.groupValues?.get(1)
 
-        assertEquals(privacy, deletion)
+        assertEquals("2026-11-30", privacy)
+        assertEquals("2026-11-26", deletion)
     }
 
     /** The gate shows the version-4 line. */

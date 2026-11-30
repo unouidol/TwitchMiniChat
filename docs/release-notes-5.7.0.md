@@ -10,7 +10,9 @@ artifacts are verified. They are then filled from those artifacts, never from a 
 #134, #137 and #138, #146 and #148, #145, #147 and #149 (F3), #150 and #151, and #152. The
 others are documentation only. The strings quoted in bold are those in
 `app/src/main/res/values/strings.xml` at `834473b`. The privacy sentences follow the bundled
-`privacy.html` and `data_deletion.html` at `834473b`, both dated 2026-11-26.
+`privacy.html` and `data_deletion.html`, dated 2026-11-30 and 2026-11-26. The privacy page's
+date moved on 2026-11-30, when its registration sentence began to name the app version
+(`feat/registration-app-version`); the user-facing text here changed only in that date.
 
 **Rulings that still hold:**
 - **No speed figures** (Federico's ruling 6, 2026-11-13).
@@ -62,7 +64,7 @@ Twitch Mini Chat (TMC) is an Android app that combines a lightweight Twitch clie
 - **Alert settings stay in step with the server more reliably.** Sometimes TMC has to finish a change in the background, for example switching off the alerts of an account you removed while offline. That work no longer runs twice at once, and no longer clashes with signing in again, removing an account or erasing this phone's data.
 
 **Privacy and your data**
-- **The Privacy Policy and the Data Deletion page are updated** (2026-11-26). They say what Missing Alt Dex form alerts send while they are on, and when the server deletes that list: once no device has them on for the account, or when you delete your data. Because of this, **the terms screen appears once** after the update.
+- **The Privacy Policy and the Data Deletion page are updated** (2026-11-30 and 2026-11-26). They say what Missing Alt Dex form alerts send while they are on, and when the server deletes that list: once no device has them on for the account, or when you delete your data. Because of this, **the terms screen appears once** after the update.
 
 ## Known issues
 
