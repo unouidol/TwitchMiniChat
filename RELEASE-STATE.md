@@ -260,14 +260,16 @@ the source, and anything merged after `834473b` is not here.
 **One thing waits on a branch behind a condition: the web copy of two policy pages, for 5.7.0.**
 
 - **What:** `tmc/privacy.html` and `tmc/data-deletion.html`, on the branch
-  `prepare/policies-5.7.0` of `unouidol/unouidol.github.io`, head `49dd7e0`, one commit on that
-  repository's `main` at `f3a6793`. Pushed on 2026-11-26. No pull request, no merge: that
+  `prepare/policies-5.7.0` of `unouidol/unouidol.github.io`, head `d2fee71`, two commits on that
+  repository's `main` at `f3a6793`. Pushed on 2026-11-26, and again on 2026-11-30 for the
+  privacy page alone. No pull request, no merge: that
   repository's `main` is served live by GitHub Pages (source `main`, `/`, read with
   `gh api repos/unouidol/unouidol.github.io/pages` on 2026-11-26), so a merge there is the
   publication.
 - **What they say:** Missing Alt Dex form alerts, what is sent while they are on, and when the
-  server deletes the list. Both pages are dated "Last updated: 2026-11-26", as their bundled copies
-  in A2's pull request are.
+  server deletes the list. Since 2026-11-30 the privacy page also says that a registration carries
+  the installed TMC version. The privacy page is dated "Last updated: 2026-11-30" and the deletion
+  page "Last updated: 2026-11-26", as their bundled copies are.
 - **How they were made:** derived from the bundled copies by the rule under *Two web copies are
   written and must not be published yet* (LF, a trailing newline, the hyphenated link targets in
   every `href`). The rule was checked on 2026-11-26 first: `main-v5`'s bundled copies at
@@ -285,6 +287,13 @@ the source, and anything merged after `834473b` is not here.
 - **Read again on 2026-11-30, at `main-v5` `834473b`:** still no commit after #148 touches
   `app/src/main/assets/policies/`, the branch is still at `49dd7e0` and that repository's `main`
   at `f3a6793`. The comparison at publication is still owed.
+- **Regenerated on 2026-11-30, from `f8ffe82` on `feat/registration-app-version`:** the rule was
+  checked first, and `main-v5`'s bundled copies at `c8ac1d0` derived byte for byte to `49dd7e0`'s
+  two pages (4 and 3 `href` substitutions). From `f8ffe82`, `tmc/privacy.html` changes in its date
+  and its registration sentence; its blob is `22a1d72`, the derived file's. `tmc/data-deletion.html`
+  derives unchanged. Committed as `d2fee71` and pushed; that repository's `main` is still at
+  `f3a6793`. If that pull request merges with other text, or does not merge, the branch is
+  stale: the comparison at publication decides.
 
 The web copy of the data deletion page, which waited here until 2026-11-20, was published at the
 5.6.1 release: see *Publication, in order* under the 5.6.1 release.
