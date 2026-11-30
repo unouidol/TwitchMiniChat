@@ -7425,7 +7425,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Burmy",
-        "burmy"
+        "burmy",
+        "Burmy (Plant)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -7589,7 +7590,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Cherrim",
-        "cherrim"
+        "cherrim",
+        "Cherrim (Overcast)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -7607,7 +7609,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Shellos",
-        "shellos"
+        "shellos",
+        "Shellos (West)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -7625,7 +7628,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Gastrodon",
-        "gastrodon"
+        "gastrodon",
+        "Gastrodon (West)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -10553,7 +10557,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Deerling",
-        "deerling"
+        "deerling",
+        "Deerling (Spring)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -10571,7 +10576,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Sawsbuck",
-        "sawsbuck"
+        "sawsbuck",
+        "Sawsbuck (Spring)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -12025,7 +12031,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Vivillon",
-        "vivillon"
+        "vivillon",
+        "Vivillon (Meadow)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -12082,7 +12089,8 @@
       "aliases": [
         "Flabebe",
         "Flabébé",
-        "flabebe"
+        "flabebe",
+        "Flabébé (Red)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -12100,7 +12108,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Floette",
-        "floette"
+        "floette",
+        "Floette (Red)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -12118,7 +12127,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Florges",
-        "florges"
+        "florges",
+        "Florges (Red)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -12208,7 +12218,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Furfrou",
-        "furfrou"
+        "furfrou",
+        "Furfrou (Natural)"
       ],
       "mappingKind": "direct",
       "locked": false,
@@ -13992,7 +14003,8 @@
         "Minior",
         "Minior Red Meteor",
         "minior red meteor",
-        "minior-red-meteor"
+        "minior-red-meteor",
+        "Minior (Meteor)"
       ],
       "mappingKind": "manual",
       "locked": false,
@@ -15719,7 +15731,8 @@
       "evolvesTwice": false,
       "aliases": [
         "Alcremie",
-        "alcremie"
+        "alcremie",
+        "Alcremie (Vanilla)"
       ],
       "mappingKind": "direct",
       "locked": false,

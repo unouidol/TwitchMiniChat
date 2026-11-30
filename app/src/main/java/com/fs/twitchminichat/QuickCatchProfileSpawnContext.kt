@@ -59,7 +59,7 @@ object QuickCatchProfileSpawnContextResolver {
      * @param speciesIndex main-Pokédex species of the bundled catalog; null when the catalog
      * could not provide them, which leaves the Pokédex fact unknown.
      * @param onUnresolvedMissingKey receives each stored missing key that has no species.
-     * Such a key matches nothing.
+     * Such a key matches only a spawn whose name keys to that same text, as in tmc-backend.
      */
     internal fun resolve(
         spawn: SpawnSnapshot?,
@@ -144,17 +144,24 @@ object QuickCatchProfileSpawnContextResolver {
      * Main-Pokédex status of the spawn's species.
      *
      * The main Pokédex holds one entry per species and catching any form registers it, so
-     * the spawn is compared by species with the stored missing entries:
+     * the spawn is compared by species with the stored missing entries. The spawn's key is
+     * [MainDexSpeciesIndex.mainDexKey] of the name chat gave ([SpawnSnapshot.rawName]), the
+     * key tmc-backend's missing-Dex alert computes for that name, so that panel and alert
+     * agree by construction:
      *
-     * - MISSING when the spawn's species is among the species of the missing entries;
-     * - REGISTERED only when, in addition to not being MISSING, the spawn is a catalog name
-     *   and its species is one that a Spawnable-only capture lists while it is missing: one
-     *   of PCG's Spawnable category, never a starter or a legendary;
-     * - UNKNOWN in every other case: no capture, no species index, a spawn the catalog does
-     *   not know, or a species the capture does not cover.
+     * - MISSING when that key is among the keys of the missing entries: the species of each
+     *   stored key, or, for a stored key without one, the key itself;
+     * - REGISTERED when it is not MISSING and the key is a species that a Spawnable-only
+     *   capture lists while it is missing: one of PCG's Spawnable category, never a starter
+     *   or a legendary;
+     * - UNKNOWN in every other case: no capture, no species index, a name that keys to no
+     *   species, or a species the capture does not cover.
      *
-     * A spawn the catalog does not know can still be MISSING, through the species its name
-     * starts with, but never REGISTERED.
+     * A name the catalog lacks counts like any form of its species: "Deerling (Spring)",
+     * PCG's renamed base form, is REGISTERED when the capture does not list Deerling, since
+     * any form registers the species' one entry. [SpawnSnapshot.dexKey] never decides here:
+     * it may come from a legacy Smart Catch alias ("meowth-alola") that tmc-backend does not
+     * know, and it serves the tier and the Smart presets only.
      */
     private fun mainDexEntryStatus(
         spawn: SpawnSnapshot,
@@ -166,24 +173,23 @@ object QuickCatchProfileSpawnContextResolver {
             return QuickCatchDexEntryStatus.UNKNOWN
         }
 
-        // dexKey is the catalog name the spawn resolved to; without it, its own name decides.
-        val catalogSpecies = spawn.dexKey?.let(speciesIndex::speciesOfCatalogName)
-        val spawnSpecies = catalogSpecies
-            ?: sequenceOf(spawn.rawName, spawn.displayName)
-                .firstNotNullOfOrNull(speciesIndex::speciesOf)
+        val spawnKey = speciesIndex.mainDexKey(spawn.rawName)
+        val spawnSpecies = spawnKey?.let(speciesIndex::speciesOfMainDexKey)
 
-        val missingSpeciesKeys = pokedexSnapshot.missingNameKeys.mapNotNullTo(HashSet()) { key ->
-            val species = speciesIndex.speciesOf(key)
-            if (species == null) {
-                onUnresolvedMissingKey(key)
+        val missingKeys = pokedexSnapshot.missingNameKeys.mapNotNullTo(HashSet()) { storedKey ->
+            val key = PcgPokemonNameNormalizer.normalize(storedKey)
+            if (key.isEmpty()) {
+                null
+            } else {
+                speciesIndex.speciesOf(key)?.key
+                    ?: key.also { onUnresolvedMissingKey(storedKey) }
             }
-            species?.key
         }
 
-        val isMissing = spawnSpecies != null && spawnSpecies.key in missingSpeciesKeys
+        val isMissing = spawnKey != null && spawnKey in missingKeys
         val isRegistered = !isMissing &&
-            catalogSpecies != null &&
-            catalogSpecies.coveredBySpawnableSnapshot
+            spawnSpecies != null &&
+            spawnSpecies.coveredBySpawnableSnapshot
 
         return when {
             isMissing -> QuickCatchDexEntryStatus.MISSING
@@ -229,8 +235,8 @@ internal class UnresolvedMainDexKeyReporter(
         } ?: return
 
         sink(
-            "[MAIN_DEX] stored Pokedex key has no catalog species and matches nothing " +
-                "distinctKeys=$reportedCount"
+            "[MAIN_DEX] stored Pokedex key has no catalog species and matches only its own " +
+                "name distinctKeys=$reportedCount"
         )
     }
 }

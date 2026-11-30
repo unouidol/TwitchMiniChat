@@ -1,5 +1,6 @@
 package com.fs.twitchminichat
 
+import com.fs.twitchminichat.pcg.catalog.PcgPokemonNameNormalizer
 import com.fs.twitchminichat.pcg.catalog.PcgPokemonTier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -212,15 +213,263 @@ class QuickCatchProfileSpawnContextResolverTest {
         assertEquals(MISSING, status(spawn("Mewtwo"), missing = setOf("mewtwo")))
     }
 
+    /**
+     * A name that resolves to no species is never REGISTERED, whatever the capture says, and is
+     * MISSING only when a stored key equals its own key, which tmc-backend's `main_dex_key`
+     * makes of the name without its form markers ("MissingNo (Spring)" to "missingno").
+     *
+     * Until the renamed-base-form rule this test was `nameUnknownToTheCatalogIsNeverRegistered`.
+     * It expected UNKNOWN for "MissingNo" with "missingno" stored, since a stored key without a
+     * species matched nothing, while the backend alerted; and UNKNOWN for "Vivillon (Meadow)"
+     * with nothing missing, since a spawn the catalog did not know could never be REGISTERED.
+     */
     @Test
-    fun nameUnknownToTheCatalogIsNeverRegistered() {
-        val unknownSpawn = spawn("MissingNo")
+    fun nameWithoutASpeciesIsNeverRegisteredAndMatchesOnlyItsOwnKey() {
+        mapOf(
+            "MissingNo" to "missingno",
+            "MissingNo (Spring)" to "missingno",
+            "Deerlings (Spring)" to "deerlings",
+            "Spring Deerling" to "spring deerling",
+            "Unmapped Form" to "unmapped form",
+            "Mega MissingNo X" to "missingno x"
+        ).forEach { (name, ownKey) ->
+            val unknownSpawn = spawn(name)
 
-        assertEquals(UNKNOWN, status(unknownSpawn, missing = emptySet()))
-        assertEquals(UNKNOWN, status(unknownSpawn, missing = setOf("missingno")))
-        // A form the catalog lacks still reaches its species through the name it starts with.
+            assertNull(name, unknownSpawn.dexKey)
+            assertEquals(name, ownKey, index.mainDexKey(name))
+            assertEquals(name, UNKNOWN, status(unknownSpawn, missing = emptySet()))
+            assertEquals(name, UNKNOWN, status(unknownSpawn, missing = setOf("pikachu")))
+            assertEquals(name, MISSING, status(unknownSpawn, missing = setOf(ownKey, "pikachu")))
+        }
+        assertEquals(UNKNOWN, status(spawn("Mega MissingNo X"), missing = setOf("missingno")))
+        // A form the catalog lacks still reaches its species when it is missing.
         assertEquals(MISSING, status(spawn("Vivillon (Meadow)"), missing = setOf("vivillon")))
-        assertEquals(UNKNOWN, status(spawn("Vivillon (Meadow)"), missing = emptySet()))
+    }
+
+    /**
+     * The Pokédex status comes from the name chat gave alone. [SpawnSnapshot.dexKey] may come
+     * from a legacy Smart Catch alias that tmc-backend does not know, so it serves the tier and
+     * the Smart presets only.
+     */
+    @Test
+    fun dexStatusIgnoresTheDexKey() {
+        // A legacy spelling: the metadata resolves it to Alo Meowth, the backend to no species.
+        val legacy = spawnWithMetadata("meowth-alola")
+
+        assertEquals("alo meowth", legacy.dexKey)
+        assertEquals(null, index.speciesOfSpawnName("meowth-alola"))
+        assertEquals(UNKNOWN, status(legacy, missing = setOf("pikachu")))
+        assertEquals(UNKNOWN, status(legacy, missing = setOf("meowth")))
+        assertEquals(UNKNOWN, status(legacy, missing = setOf("alo meowth")))
+
+        // A dexKey of another species changes nothing: the name decides.
+        val misfiled = spawn("Cacnea").copy(dexKey = "pikachu")
+        assertEquals(REGISTERED, status(misfiled, missing = setOf("pikachu")))
+        assertEquals(MISSING, status(misfiled, missing = setOf("cacnea")))
+        // Nor does the display name.
+        val renamed = spawn("Cacnea").copy(displayName = "Pikachu")
+        assertEquals(REGISTERED, status(renamed, missing = setOf("pikachu")))
+    }
+
+    /**
+     * The report: "Deerling (Spring)", PCG's name for Deerling's base form since PCG renamed
+     * it, showed "Dex entry: Unknown" to a user who has Deerling registered. The catalog
+     * names that form "Deerling", so the spawn is no catalog name here ([spawn] leaves the
+     * Smart Catch metadata out); its species, Deerling, is what the main Pokédex registers.
+     */
+    @Test
+    fun renamedBaseFormIsRegisteredWhenTheCaptureDoesNotListItsSpecies() {
+        listOf("Deerling (Spring)", "Sawsbuck (Spring)").forEach { name ->
+            val renamed = spawn(name)
+            val context = resolve(renamed, missing = setOf("pikachu", "vivillon meadow"))
+
+            assertNull(name, renamed.dexKey)
+            assertEquals(name, REGISTERED, context.dexEntryStatus)
+            assertEquals(name, true, context.isAlreadyCaught)
+            assertEquals(name, REGISTERED, status(renamed, missing = emptySet()))
+        }
+        // Deerling missing never makes Sawsbuck missing.
+        assertEquals(REGISTERED, status(spawn("Sawsbuck (Spring)"), missing = setOf("deerling spring")))
+    }
+
+    /** The same spawn is still MISSING while the capture lists its species, by any form. */
+    @Test
+    fun renamedBaseFormIsMissingWhenTheCaptureListsItsSpecies() {
+        // The capture stores the page's "Deerling (Spring)" as the key "deerling spring".
+        listOf(
+            setOf("deerling spring"),
+            setOf("deerling"),
+            setOf("deerling autumn", "pikachu")
+        ).forEach { missing ->
+            listOf(spawn("Deerling (Spring)"), spawnWithMetadata("Deerling (Spring)")).forEach { deerling ->
+                val context = resolve(deerling, missing)
+
+                assertEquals("$missing", MISSING, context.dexEntryStatus)
+                assertEquals("$missing", false, context.isAlreadyCaught)
+            }
+        }
+        assertEquals(MISSING, status(spawn("Sawsbuck (Spring)"), missing = setOf("sawsbuck spring")))
+        assertEquals(MISSING, status(spawn("Sawsbuck (Spring)"), missing = setOf("sawsbuck")))
+    }
+
+    @Test
+    fun renamedBaseFormIsUnknownWithoutACapture() {
+        listOf(spawn("Deerling (Spring)"), spawnWithMetadata("Deerling (Spring)")).forEach { deerling ->
+            listOf(index, null).forEach { speciesIndex ->
+                val context = QuickCatchProfileSpawnContextResolver.resolve(
+                    spawn = deerling,
+                    pokedexSnapshot = null,
+                    mostWantedNames = emptySet(),
+                    speciesIndex = speciesIndex
+                )
+
+                assertEquals(UNKNOWN, context.dexEntryStatus)
+                assertNull(context.isAlreadyCaught)
+            }
+        }
+    }
+
+    /**
+     * As the app resolves them, with the Smart Catch metadata, the 13 base-form names of the
+     * 2026-11-23 main-dex page that are no catalog name are their species' ordinary entry:
+     * its tier, types and statistics, so the Smart presets rank "Deerling (Spring)" as they
+     * rank "Deerling". The panel's title stays the name chat gave. The other forms keep their
+     * own entries.
+     */
+    @Test
+    fun renamedBaseFormsHaveTheBaseEntrysTierSmartPresetsAndTheirOwnTitle() {
+        val expected = listOf(
+            Triple("Deerling (Spring)", "Deerling", PcgPokemonTier.C),
+            Triple("Sawsbuck (Spring)", "Sawsbuck", PcgPokemonTier.B),
+            Triple("Vivillon (Meadow)", "Vivillon", PcgPokemonTier.B),
+            Triple("Burmy (Plant)", "Burmy", PcgPokemonTier.C),
+            Triple("Cherrim (Overcast)", "Cherrim", PcgPokemonTier.B),
+            Triple("Shellos (West)", "Shellos", PcgPokemonTier.C),
+            Triple("Gastrodon (West)", "Gastrodon", PcgPokemonTier.B),
+            Triple("Flabébé (Red)", "Flabébé", PcgPokemonTier.C),
+            Triple("Floette (Red)", "Floette", PcgPokemonTier.B),
+            Triple("Florges (Red)", "Florges", PcgPokemonTier.A),
+            Triple("Furfrou (Natural)", "Furfrou", PcgPokemonTier.B),
+            Triple("Minior (Meteor)", "Minior", PcgPokemonTier.B),
+            Triple("Alcremie (Vanilla)", "Alcremie", PcgPokemonTier.A)
+        )
+        val pageNames = CapturedPcgMainDexCategories.entriesByCategory.values.flatten().map { it.name }
+        expected.forEach { (name, _, _) ->
+            // Spelled exactly as the page shows it, and no catalog name.
+            assertTrue(name, name in pageNames)
+            assertNull(name, BundledPcgCatalogFixture.typeDex.find(name))
+        }
+
+        expected.forEach { (name, baseName, tier) ->
+            val renamed = spawnWithMetadata(name)
+            val base = spawnWithMetadata(baseName)
+
+            assertEquals(name, base.dexKey, renamed.dexKey)
+            assertEquals(name, tier, renamed.tier)
+            assertEquals(name, base.copy(rawName = name), renamed)
+            assertEquals(
+                name,
+                recommendations(base, isAlreadyCaught = true),
+                recommendations(renamed, isAlreadyCaught = true)
+            )
+            assertEquals(name, REGISTERED, status(renamed, missing = setOf("pikachu")))
+            assertEquals(name, name, QuickCatchSpawnHeaderFormatter.titleOf(renamed))
+            assertEquals(name, baseName, renamed.displayName)
+        }
+        listOf("Summer", "Autumn", "Winter").forEach { season ->
+            assertEquals("Deerling ($season)", spawnWithMetadata("Deerling ($season)").displayName)
+            assertEquals("Sawsbuck ($season)", spawnWithMetadata("Sawsbuck ($season)").displayName)
+        }
+        assertEquals("Vivillon (Fancy)", spawnWithMetadata("Vivillon (Fancy)").displayName)
+    }
+
+    /**
+     * Every name of the 2026-11-23 main-dex page has a known tier as the app resolves it, and
+     * the entry it resolves to is of the page name's own species. A page name that PCG renames
+     * later, and that no catalog name or alias covers, fails here instead of reaching users as
+     * "Tier unknown".
+     */
+    @Test
+    fun everyMainDexPageNameHasAKnownTierFromItsOwnSpecies() {
+        val failures = CapturedPcgMainDexCategories.entriesByCategory.values.flatten().mapNotNull { page ->
+            val pageSpawn = spawnWithMetadata(page.name)
+            val entrySpecies = pageSpawn.dexKey?.let(index::speciesOfCatalogName)
+            val nameSpecies = index.speciesOfSpawnName(page.name)
+            when {
+                pageSpawn.tier == null -> "${page.name}: no tier"
+                nameSpecies == null -> "${page.name}: no species"
+                entrySpecies != nameSpecies -> "${page.name}: entry of ${entrySpecies?.name}"
+                else -> null
+            }
+        }
+
+        assertEquals(emptyList<String>(), failures)
+        assertEquals(1_025, CapturedPcgMainDexCategories.entriesByCategory.values.sumOf { it.size })
+    }
+
+    /** The panel's title is the name chat gave, whatever entry it resolved to. */
+    @Test
+    fun panelTitleIsTheNameChatGave() {
+        assertEquals("Cacnea", QuickCatchSpawnHeaderFormatter.titleOf(spawnWithMetadata("Cacnea")))
+        assertEquals("meowth-alola", QuickCatchSpawnHeaderFormatter.titleOf(spawnWithMetadata("meowth-alola")))
+        assertEquals("MissingNo", QuickCatchSpawnHeaderFormatter.titleOf(spawnWithMetadata("MissingNo")))
+        // Only a blank chat name falls back to the display name.
+        val blank = spawnWithMetadata("Cacnea").copy(rawName = "  ")
+        assertEquals("Cacnea", QuickCatchSpawnHeaderFormatter.titleOf(blank))
+    }
+
+    /**
+     * Names not seen in PCG: they stand for a later rename, or a form the catalog lacks. Each
+     * is judged by its species' coverage, like a catalog name of that species.
+     */
+    @Test
+    fun aFormTheCatalogLacksIsJudgedByItsSpeciesCoverage() {
+        // A starter and a legendary: a Spawnable-only capture never lists them.
+        assertEquals(UNKNOWN, status(spawn("Piplup (Spring)"), missing = setOf("pikachu")))
+        assertEquals(MISSING, status(spawn("Piplup (Spring)"), missing = setOf("piplup")))
+        assertEquals(UNKNOWN, status(spawn("Mewtwo (Spring)"), missing = emptySet()))
+        assertEquals(UNKNOWN, status(spawn("Mega Charizard X"), missing = emptySet()))
+        // Spawnable species, through tmc-backend's prefixes and labels.
+        listOf(
+            "PCG Absol", "Alolan Diglett", "Hisuian Zorua", "Diglett (Alola)", "Mega Medicham",
+            "Meowstic (Spring)", "Unown (Spring)", "Sin Alo Marowak (F)"
+        ).forEach { name ->
+            assertEquals(name, REGISTERED, status(spawn(name), missing = setOf("pikachu")))
+        }
+        assertEquals(MISSING, status(spawn("Alolan Diglett"), missing = setOf("diglett")))
+    }
+
+    /**
+     * Every entry name of the PCG main-Pokédex page, as a spawn, without the Smart Catch
+     * metadata: REGISTERED when the page listed it under Spawnable and nothing of its species
+     * is missing, UNKNOWN under Starters or Legendaries, and MISSING when its own stored key
+     * is missing. 18 of the 1,025 names are no catalog name.
+     */
+    @Test
+    fun everyMainDexPageNameFollowsTheRule() {
+        val failures = mutableListOf<String>()
+        var notCatalogNames = 0
+
+        CapturedPcgMainDexCategories.entriesByCategory.forEach { (category, pageEntries) ->
+            pageEntries.forEach { pageEntry ->
+                val pageSpawn = spawn(pageEntry.name)
+                if (pageSpawn.dexKey == null) notCatalogNames++
+                val absentStatus = if (category == MainDexCategory.SPAWNABLE) REGISTERED else UNKNOWN
+                val otherSpecies = if (pageEntry.name == "Pikachu") "cacnea" else "pikachu"
+
+                fun check(label: String, missing: Set<String>, expected: QuickCatchDexEntryStatus) {
+                    val actual = status(pageSpawn, missing)
+                    if (actual != expected) failures += "${pageEntry.name} $label: $actual"
+                }
+
+                check("empty", emptySet(), absentStatus)
+                check("other species", setOf(otherSpecies), absentStatus)
+                check("own key", setOf(PcgPokemonNameNormalizer.normalize(pageEntry.name)), MISSING)
+            }
+        }
+
+        assertEquals(emptyList<String>(), failures)
+        assertEquals(18, notCatalogNames)
     }
 
     @Test
@@ -243,20 +492,22 @@ class QuickCatchProfileSpawnContextResolverTest {
     }
 
     @Test
-    fun missingKeyWithoutSpeciesMatchesNothingAndIsReportedOnceWithoutTheKey() {
+    fun missingKeyWithoutSpeciesMatchesOnlyItsOwnNameAndIsReportedOnceWithoutTheKey() {
         val reports = mutableListOf<String>()
         val reporter = UnresolvedMainDexKeyReporter(maxReportedKeys = 64, sink = reports::add)
         val missing = setOf("zzzmon", "vivillon meadow")
 
         repeat(3) {
-            val context = QuickCatchProfileSpawnContextResolver.resolve(
-                spawn = spawn("Cacnea"),
-                pokedexSnapshot = PcgPokedexSnapshot(missingNameKeys = missing, updatedAtMs = 1_000L),
-                mostWantedNames = emptySet(),
-                speciesIndex = index,
-                onUnresolvedMissingKey = reporter::report
-            )
-            assertEquals(REGISTERED, context.dexEntryStatus)
+            listOf("Cacnea" to REGISTERED, "Zzzmon" to MISSING, "Zzzmon (Spring)" to MISSING).forEach { (name, expected) ->
+                val context = QuickCatchProfileSpawnContextResolver.resolve(
+                    spawn = spawn(name),
+                    pokedexSnapshot = PcgPokedexSnapshot(missingNameKeys = missing, updatedAtMs = 1_000L),
+                    mostWantedNames = emptySet(),
+                    speciesIndex = index,
+                    onUnresolvedMissingKey = reporter::report
+                )
+                assertEquals(name, expected, context.dexEntryStatus)
+            }
         }
 
         assertEquals(1, reports.size)
@@ -358,6 +609,21 @@ class QuickCatchProfileSpawnContextResolverTest {
             buddy = null,
             isAlreadyCaught = context.isAlreadyCaught
         ).single { recommendation -> recommendation.preset.ballId == "repeat_ball" }.score
+    }
+
+    /** Every Smart preset's ball and score for [spawn], in the recommender's order. */
+    private fun recommendations(spawn: SpawnSnapshot, isAlreadyCaught: Boolean?): List<Pair<String?, Int>> {
+        return CatchBallRecommender.recommend(
+            presets = CatchBallCatalog.createSmartCandidatePresets(),
+            spawn = spawn,
+            buddy = null,
+            isAlreadyCaught = isAlreadyCaught
+        ).map { recommendation -> recommendation.preset.ballId to recommendation.score }
+    }
+
+    /** A spawn resolved as the app resolves it, Smart Catch metadata included. */
+    private fun spawnWithMetadata(name: String): SpawnSnapshot {
+        return BundledPcgCatalogFixture.spawnWithMetadata(name)
     }
 
     private fun resolve(
