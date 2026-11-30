@@ -3,6 +3,7 @@ package com.fs.twitchminichat
 import com.fs.twitchminichat.pcg.catalog.PcgPokemonCatalogEntry
 import com.fs.twitchminichat.pcg.catalog.PcgPokemonNameNormalizer
 import com.fs.twitchminichat.pcg.catalog.PcgVariantKind
+import java.util.Locale
 
 /**
  * The category under which the Pokémon Community Game (PCG) main Pokédex lists a species.
@@ -57,10 +58,15 @@ internal data class MainDexSpecies(
  * 1. a catalog name resolves to that name's species ("gal mr mime" to Mr. Mime);
  * 2. any other name resolves to the longest species name it equals or starts with,
  *    followed by a space ("vivillon meadow" to Vivillon, "unown" to Unown);
- * 3. a name that neither rule places has no species, and matches nothing.
+ * 3. a name that neither rule places has no species; the Smart Catch panel then compares
+ *    the stored key itself, as tmc-backend compares its own key for such a name.
  *
  * Rule 1 comes first so that a catalog name is never cut at a shorter species: "porygon z"
  * is Porygon-Z, not Porygon.
+ *
+ * A spawn name, which keeps its parentheses, resolves instead by tmc-backend's own steps
+ * ([mainDexKey], [speciesOfSpawnName]), so that the Smart Catch panel judges a spawn by the
+ * species the missing-Dex alert judges it by.
  *
  * A species is the catalog's `sourceSpecies` without `-Alola`, `-Galar`, `-Hisui` or
  * `-Paldea`, named after its ordinary entry when it has one ("Nidoran-F" is "Nidoran♀").
@@ -90,6 +96,67 @@ internal class MainDexSpeciesIndex private constructor(
         return speciesByCatalogKey[key]
             ?: speciesByKey[key]
             ?: longestSpeciesPrefix(key)
+    }
+
+    /**
+     * Main-Pokédex key of a spawn name, by the steps of tmc-backend's `main_dex_key`
+     * (`main_dex_species.py`, `MainDexKeyResolver.key`):
+     *
+     * 1. a catalog name or a species name is that name's species;
+     * 2. otherwise the name loses its form markers, repeatedly: the leading prefixes of
+     *    [FORM_PREFIXES] and one trailing " (...)" label at a time ("Hisuian Sneasel (F)" to
+     *    "sneasel", "Deerling (Spring)" to "deerling"), and is looked up again; after a Mega
+     *    prefix, a trailing X or Y is dropped too ("Mega Charizard X" to Charizard);
+     * 3. a name still unknown keys as itself without its markers ("MissingNo (Spring)" to
+     *    "missingno"), which is no species.
+     *
+     * The backend applies its alias map before step 1. Every alias there names a form whose
+     * species these steps already reach ("alolan diglett", "diglett (alola)" and
+     * "alo diglett" are all Diglett), so the map is not copied here;
+     * `MainDexSpeciesCasesTest` holds this function to the backend's own answers.
+     *
+     * @return the key, or null for a name that is blank or punctuation only, for which the
+     * backend's key is empty and matches nothing.
+     */
+    fun mainDexKey(name: String): String? {
+        val collapsed = collapseWhitespace(name)
+        if (collapsed.isEmpty()) return null
+
+        lookup(collapsed)?.let { species -> return species.key }
+
+        val (stripped, removedMega) = stripFormMarkers(collapsed)
+        var species = lookup(stripped)
+        if (species == null && removedMega) {
+            val withoutLetter = MEGA_VARIANT_LETTER.replace(stripped, "")
+            if (withoutLetter != stripped) {
+                species = lookup(withoutLetter)
+            }
+        }
+
+        return species?.key
+            ?: PcgPokemonNameNormalizer.normalize(stripped).ifEmpty {
+                PcgPokemonNameNormalizer.normalize(collapsed)
+            }.ifEmpty { null }
+    }
+
+    /**
+     * Species of a spawn name by [mainDexKey]; null when the name keys to no species, so the
+     * panel cannot say whether the main Pokédex holds it.
+     */
+    fun speciesOfSpawnName(name: String): MainDexSpecies? {
+        return mainDexKey(name)?.let(::speciesOfMainDexKey)
+    }
+
+    /** The species whose key is [key], as [mainDexKey] returns it; null for any other text. */
+    fun speciesOfMainDexKey(key: String): MainDexSpecies? {
+        return speciesByKey[key]
+    }
+
+    /** The backend's table lookup: catalog names and species names alike. */
+    private fun lookup(name: String): MainDexSpecies? {
+        val key = PcgPokemonNameNormalizer.normalize(name)
+        if (key.isEmpty()) return null
+        return speciesByCatalogKey[key] ?: speciesByKey[key]
     }
 
     /** A normalized key is single-spaced, so each word boundary is one candidate prefix. */
@@ -186,5 +253,67 @@ internal class MainDexSpeciesIndex private constructor(
 
         /** The regional suffixes that tmc-backend's table generator strips, the same four. */
         private val REGIONAL_SOURCE_SUFFIX = Regex("-(?:Alola|Galar|Hisui|Paldea)$")
+
+        /**
+         * tmc-backend's `FORM_PREFIXES`, in its order: PCG's short prefixes as the catalog
+         * spells them, then the long regional spellings. Each matches only with its trailing
+         * space, so "Palkia", "Gallade", "Sinistea" and "Meganium" keep their names.
+         */
+        private val FORM_PREFIXES = listOf(
+            "alo ", "gal ", "pal ", "his ", "sin ", "pcg ", "mega ",
+            "alolan ", "galarian ", "hisuian ", "paldean "
+        )
+
+        private const val MEGA_PREFIX = "mega "
+
+        /** One trailing parenthetical form label: "vivillon (meadow)", "zubat (f)". */
+        private val TRAILING_FORM_LABEL = Regex("\\s*\\([^()]*\\)\\s*$")
+
+        /** The X and Y Mega forms ("mega charizard x"); tried only after a Mega prefix. */
+        private val MEGA_VARIANT_LETTER = Regex("\\s+[xy]$")
+
+        /**
+         * tmc-backend's `strip_form_markers`: removes leading [FORM_PREFIXES] and trailing
+         * " (...)" labels until none is left, never down to an empty name. Returns the
+         * lowercase result and whether a Mega prefix was among those removed.
+         */
+        private fun stripFormMarkers(name: String): Pair<String, Boolean> {
+            var current = collapseWhitespace(name.lowercase(Locale.ROOT))
+            var removedMega = false
+            var changed = true
+
+            while (changed) {
+                changed = false
+
+                for (prefix in FORM_PREFIXES) {
+                    if (current.startsWith(prefix) && current.substring(prefix.length).isNotBlank()) {
+                        current = current.substring(prefix.length).trim()
+                        removedMega = removedMega || prefix == MEGA_PREFIX
+                        changed = true
+                    }
+                }
+
+                val withoutLabel = TRAILING_FORM_LABEL.replace(current, "")
+                if (withoutLabel != current && withoutLabel.isNotBlank()) {
+                    current = withoutLabel.trim()
+                    changed = true
+                }
+            }
+
+            return current to removedMega
+        }
+
+        /**
+         * Python's `" ".join(name.split())`: runs of whitespace become one space, none at the
+         * ends. Done by hand so that a no-break space counts as whitespace on every runtime.
+         */
+        private fun collapseWhitespace(value: String): String {
+            return value
+                .map { character -> if (character.isWhitespace()) ' ' else character }
+                .joinToString("")
+                .split(' ')
+                .filter(String::isNotEmpty)
+                .joinToString(" ")
+        }
     }
 }

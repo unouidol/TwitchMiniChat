@@ -115,10 +115,18 @@ object QuickCatchSpawnHeaderFormatter {
         }
 
         return QuickCatchSpawnHeaderModel(
-            title = spawn.displayName,
+            title = titleOf(spawn),
             metadata = metadata,
             subtitle = subtitle
         )
+    }
+
+    /**
+     * The spawn's name as chat gave it ("Deerling (Spring)"), not the catalog entry an alias
+     * resolved it to ("Deerling"); [SpawnSnapshot.displayName] only for a blank chat name.
+     */
+    internal fun titleOf(spawn: SpawnSnapshot): String {
+        return spawn.rawName.trim().ifBlank { spawn.displayName }
     }
 
     private fun currentSpawnRemainingSec(

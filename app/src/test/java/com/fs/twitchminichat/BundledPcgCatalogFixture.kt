@@ -37,9 +37,40 @@ internal object BundledPcgCatalogFixture {
         typeDex.mainDexSpeciesResult.getOrThrow()
     }
 
+    /**
+     * The catalog as the app loads it (`PokemonTypeDex`): with the bundled Smart Catch
+     * metadata, whose aliases resolve names that are not catalog names. [typeDex] leaves the
+     * metadata out, so that tests of the species rule see the catalog's names alone.
+     */
+    val typeDexWithMetadata: PokemonTypeDexCatalog by lazy {
+        val metadataJson = String(
+            Files.readAllBytes(
+                findAppModuleDirectory().resolve("src/main/assets/pokemon_type_dex.json")
+            ),
+            Charsets.UTF_8
+        )
+        PokemonTypeDexCatalog.build(
+            pcgEntries = pcgCatalog.entries,
+            metadataEntries = PokemonTypeDexMetadataParser.parse(metadataJson)
+        )
+    }
+
     /** A spawn snapshot built from [rawName] the way `SmartCatchSpawnCoordinator` builds it. */
     fun spawn(rawName: String, seenAtMs: Long = 1_000L): SpawnSnapshot {
-        val dexEntry = typeDex.find(rawName)
+        return spawnFrom(typeDex, rawName, seenAtMs)
+    }
+
+    /** [spawn] resolved through [typeDexWithMetadata], as the app resolves a spawn. */
+    fun spawnWithMetadata(rawName: String, seenAtMs: Long = 1_000L): SpawnSnapshot {
+        return spawnFrom(typeDexWithMetadata, rawName, seenAtMs)
+    }
+
+    private fun spawnFrom(
+        catalog: PokemonTypeDexCatalog,
+        rawName: String,
+        seenAtMs: Long
+    ): SpawnSnapshot {
+        val dexEntry = catalog.find(rawName)
         return SpawnSnapshot(
             rawName = rawName,
             dexKey = dexEntry?.key,
