@@ -1682,30 +1682,62 @@ Two facts that a list of branches does not show, recorded on 2026-11-10 by the o
 
 ## Test device
 
-**Refreshed on 2026-11-30, from the device.** Read over adb at 10:54 CET, on the OnePlus AC2003
-(Android 12, API 31). The version and build number are what the phone's package manager reports.
-The sha256 was read on the phone with `sha256sum` on the path `pm path` gives.
+**Refreshed on 2026-11-30 at 14:33 CET, from the device,** after the reduced round on #155's merge
+(`docs/manual-plan-5.7.0.md`, *Results*). Read over adb on the OnePlus AC2003 (Android 12, API 31).
+The version and build number are what the phone's package manager reports. The sha256 was read on
+the phone with `sha256sum` on the path `pm path` gives.
+
+| App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
+|---|---|---|---|---|---|
+| Stable | `com.fs.twitchminichat` | 5.6.1 (10) | `a11a3a0`, tag `v5.6.1` | `d888243fe53353cbf1e44dacc77fab07303b10a140a1d58a48eb123f506b8111` | 2026-11-20 08:30:27 |
+| Dev | `com.fs.twitchminichat.dev` | 5.7.0-dev (11) | `6188e4c`, tag `device-test/5.7.0-dev-11-6188e4c`, #155 | `329b89b8b671e62410dfd783fc9c957be2fe47248df6d14d5e0b5f7935b5358f` | 2026-11-30 14:06:18 |
+
+- **The stable app is unchanged since 2026-11-20:** the published 5.6.1, with the same sha256 and
+  last update. It was not opened.
+- **The dev app is the dev debug build of `main-v5` at `6188e4c`, #155's squash merge.**
+  - Built on `nbpromec1` with `:app:assembleDevDebug`, the clone detached at `6188e4c` and
+    `git status --porcelain --untracked-files=all` printing nothing before and after. Its
+    `BuildConfig.GIT_SHA` is `6188e4c`, with no `+`.
+  - The built APK hashed to the sha256 above, and so did the installed one. It was installed with
+    `adb install -r` at 14:06:18 (`Success`). `firstInstallTime` 2026-10-05 11:42:01 is unchanged,
+    so the dev app's data was kept.
+  - The account list read "Version 5.7.0-dev (build 11, 6188e4c)".
+  - **Its commit is on `main-v5`,** so the rule at the end of this section does not ask for a tag,
+    as for `5ae4bf2` below. The tag `device-test/5.7.0-dev-11-6188e4c` was pushed at the owner's
+    request and confirmed with `git ls-remote --tags origin`.
+- **What it replaced: D, the final round's build, never recorded here until now.** It was the dev
+  debug build of `main-v5` at `c8ac1d0`, #154's squash merge, sha256
+  `bcbca22513d905287ad8abd4ca342ce9f3da3c633c5d9dd7d34bbfa9b3436ea2`, installed at 11:54:18 on
+  2026-11-30 for the final round of `docs/manual-plan-5.7.0.md`. Its commit is on `main-v5`, so it
+  had no tag.
+- **"Disable permission monitoring": not read.** On 2026-11-30, during the final round, changing the
+  rotation with `adb shell settings put system` was refused with a `SecurityException` naming
+  `WRITE_SETTINGS`. That the option is off is inferred from that, not read.
+
+**Until 14:33 on 2026-11-30 this section read as follows, refreshed at 10:54 CET that day.** It was
+rewritten as history at 14:33, in the past tense. It was read over adb on the same phone.
 
 | App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
 |---|---|---|---|---|---|
 | Stable | `com.fs.twitchminichat` | 5.6.1 (10) | `a11a3a0`, tag `v5.6.1` | `d888243fe53353cbf1e44dacc77fab07303b10a140a1d58a48eb123f506b8111` | 2026-11-20 08:30:27 |
 | Dev | `com.fs.twitchminichat.dev` | 5.6.1-dev (10) | `43f1347`, branch `fix/bell-look-and-short-toast`, #151 | `acc3e602b6a181ff365e1813d147e1b7ded03dd122fe14419ca04b4b14c4b70d` | 2026-11-27 11:14:27 |
 
-- **The stable app is unchanged since 2026-11-20:** the published 5.6.1, with the same sha256 and
+- **The stable app was unchanged since 2026-11-20:** the published 5.6.1, with the same sha256 and
   last update. It was not opened.
-- **The dev app is #151's head `43f1347`, merged on 2026-11-27 as `43a2bb7`.**
-  - The two commits have the same tree, `7bb1ac9…`, so its code is `main-v5` at `43a2bb7`. It does
+- **The dev app was #151's head `43f1347`, merged on 2026-11-27 as `43a2bb7`.**
+  - The two commits have the same tree, `7bb1ac9…`, so its code was `main-v5` at `43a2bb7`. It did
     not carry #152, merged after it.
   - **How the commit was read:** the installed APK was pulled off the phone, and it hashed to the
-    sha256 above. Its dex holds one seven-digit hexadecimal string that names a commit of this
+    sha256 above. Its dex held one seven-digit hexadecimal string that names a commit of this
     repository, `43f1347`, with no `+`. The login screen was not read.
   - Its embedded commit `43f1347` is not on `main-v5`. It is reached by the kept branch
-    `fix/bell-look-and-short-toast`, on `origin` too.
-  - **No `device-test/` tag reaches it,** read with `git ls-remote --tags origin`: the rule at the
-    end of this section asks for one. The kept branch reaches the commit, as it did for #97's
-    deviation, recorded below.
-  - `firstInstallTime` 2026-10-05 11:42:01 is unchanged, so it was installed over the dev app with
-    its data kept. Who installed it, and how, was not recorded at the time and is not read here.
+    `fix/bell-look-and-short-toast`, on `origin` too, and, since later on 2026-11-30, by the tag
+    `device-test/5.6.1-dev-10-43f1347`.
+  - **No `device-test/` tag reached it at 10:54,** read with `git ls-remote --tags origin`: the rule
+    at the end of this section asks for one. The kept branch reached the commit, as it did for
+    #97's deviation, recorded below.
+  - `firstInstallTime` 2026-10-05 11:42:01 was unchanged, so it was installed over the dev app with
+    its data kept. Who installed it, and how, was not recorded at the time and was not read.
 - **What it replaced:** #138's `33a1b4d`, recorded below.
 - **"Disable permission monitoring": its state since 2026-11-14 was not read.**
 

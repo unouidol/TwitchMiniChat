@@ -11,8 +11,8 @@ debug build of that merge. It checks what 5.7.0 adds and changes for users:
 - the starter fix (#134);
 - a smoke test.
 
-Written on 2026-11-30, from the owner's release request, before any of it runs. Nothing here has
-been run.
+Written on 2026-11-30, from the owner's release request, before any of it ran. It ran the same day:
+see *Results*, which also hold a reduced round on #155's merge.
 
 Each item is reported as PASS, FAIL, UNCLEAR, NOT REACHED or NOT DONE, with its local time and its
 evidence. An item whose evidence is absent has not passed.
@@ -104,4 +104,54 @@ an app restart cause no crash and no ANR (`AndroidRuntime`, `ANR in` absent for 
 
 ## Results
 
-Not run yet.
+All times are the phone's local time, 2026-11-30. What was executed on the phone is marked so;
+what was read in the code or the tests is said to be static.
+
+### The final round, on D (`c8ac1d0`)
+
+**D:** the dev debug build of `main-v5` at `c8ac1d0`, #154's squash merge. Built on `nbpromec1`
+with the tree clean before and after; its dex names `c8ac1d0` with no `+`, and `aapt2` reads 11 /
+`5.7.0-dev`. sha256 `bcbca22513d905287ad8abd4ca342ce9f3da3c633c5d9dd7d34bbfa9b3436ea2`, the same on
+the phone. Installed with `adb install -r` at 11:54:18 (`Success`), `firstInstallTime` unchanged.
+The stable app, 5.6.1 with sha256 `d888243f…`, was read at 12:26 and never opened.
+
+| # | Result | Evidence |
+|---|---|---|
+| 1 | Partial | **The gate did not show.** This dev app had already accepted terms version 4, on 2026-11-27 at 08:31:15, in #151's round (`accepted_terms_version`, the only key read). Seeing the gate again would need the app's data cleared, which the round forbids. That `dialog_terms_gate.xml` shows `terms_gate_alt_dex` was checked statically only. **It does not return after a restart: PASS,** no gate at 11:54:37, 11:56:11 and 11:57:56. **1: gate to be confirmed on the release build over stable 5.6.1.** |
+| 2 | PASS | "Welcome to Twitch Mini Chat 5.7.0-dev" with `TMC_WELCOME` `start decision=UPDATED` (11:54:37); "Version 5.7.0-dev (build 11, c8ac1d0)"; `start decision=none` after a restart. |
+| 3 | PASS | Every category was already off. After OK and after the restart: "No standard spawn alerts", and the off icon, dimmed red (124,56,56). |
+| 4 | PASS | OK with Alt Dex on (11:58:43): `set_spawn_alert_mode responseCode=200`, then `upload_alt_dex responseCode=200`, `result=stored count=61 sent=61`. The "No Alt Dex reading yet" toast did not apply: the phone held a reading. The bell read "Missing Alt Dex form alerts", green (102,255,153). The owner's one "Update Alt Dex": one upload, at 12:05:31 (`stored count=61`). OK with Alt Dex off (12:06:32): `set_spawn_alert_mode responseCode=200` and no upload, 2 uploads in all. Left OFF. |
+| 5 | PASS | A natural spawn at 12:15:20: the panel read "Normal • Tier C" and "Dex entry: Registered" for a common species. **No renamed base form spawned: not observed, covered by unit tests** (#152: `MainDexSpeciesCasesTest`, `QuickCatchProfileSpawnContextResolverTest`). |
+| 6 | NOT DONE | No starter or legendary spawned during the round, and spawns cannot be caused. **Not observed, covered by unit tests** (#134: `MainDexSpeciesIndexTest`, `QuickCatchProfileSpawnContextResolverTest`). |
+| 7 | PASS, one part not shown | The chat connected (`session ready`) and read two spawns from IRC, at 12:00:20 and 12:15:20. **That it receives ordinary messages was not shown:** the chat's rows did not change in a 30-second window. A spawn notification reached the dev app (its process, `Notification posted` at 12:15:20), with "Notify ALL spawns" on for one account from 12:09:00 to 12:16:40 for that purpose, then off again (`responseCode=200`). Three cold starts, two force-stops, and a rotation by the owner (12:25:53 and 12:25:59): the activity was recreated in the same process and the chat reached `session ready` again. `AndroidRuntime` 0 and `ANR in` 0 for the dev package. |
+
+- Notifications at 12:00:21 belonged to the stable app, started by Android for a Firebase message
+  (its process, checked before attributing them: both apps log under the same tags).
+- Changing the rotation with `adb shell settings put system` was refused (`SecurityException`,
+  `WRITE_SETTINGS`), so the owner rotated the phone by hand.
+- At the end every alert category was OFF on both dev accounts.
+
+### The reduced round, on E (`6188e4c`)
+
+#155 adds the app version to `register_fcm` and to the privacy policy. Its device check ran on E,
+after its merge, with the same rules.
+
+**E:** the dev debug build of `main-v5` at `6188e4c`, #155's squash merge. Built on `nbpromec1`
+with the tree clean before and after; `BuildConfig.GIT_SHA` `6188e4c`, with no `+`. sha256
+`329b89b8b671e62410dfd783fc9c957be2fe47248df6d14d5e0b5f7935b5358f`, the same on the phone. Installed
+with `adb install -r` at 14:06:18 (`Success`), `firstInstallTime` unchanged. The account list read
+"Version 5.7.0-dev (build 11, 6188e4c)". The stable app stayed 5.6.1 (10), sha256 `d888243f…`, and
+was not opened.
+
+| Check | Result | Evidence |
+|---|---|---|
+| a. `register_fcm` | PASS | One category on, on one account: "Notify current PCG event spawns" ticked, OK at 14:11:31: `set_spawn_alert_mode responseCode=200`. **OK alone does not send `register_fcm`:** it is sent by the start-up registration pass, for an account with a category on (`MainActivity` → `FcmRegistrationUploader.uploadToken`, `PcgProfileRegistrationSyncPlanner.buildPlan`; read statically). After a restart with the category on: `register_fcm authMode=backend_session`, then `register_fcm responseCode=200` at 14:12:33.340, from the dev app's process; then `set_spawn_alert_mode responseCode=200` and `Alert selection sent ok=true deliveryRequired=true afterRegistration=true`. Unticked, OK at 14:13:42: `set_spawn_alert_mode responseCode=200`; the bell read "No standard spawn alerts". |
+| b. Start, restart, rotation | PASS | Cold start at 14:06:51 and cold restarts at 14:07:18 and 14:12:31 (`am force-stop`, `am start`), each `Status: ok`. A rotation by the owner, to landscape at 14:32:27 and back at 14:32:32 (system log, `Display 0 rotation changed`); the dev app's process was the same before and after. `AndroidRuntime` 0 and `ANR in` 0 in the capture; the crash buffer held no line since 14:06:41; the newest file in `/data/anr` dates from 2026-11-26. |
+| c. Privacy page | PASS | Safety & Privacy → Privacy Policy, in the app: "Last updated: 2026-11-30" and, in section 2, "Each registration also carries the phone's manufacturer and model name, as Android reports them, and the version of TMC installed on it." |
+
+- The server answering `register_fcm` was tmc-backend `53fe1b4` as deployed: tmc-backend#10, which
+  stores the version, was merged as `f282a8a` and not deployed. The 200 shows that the deployed
+  server accepts the new keys, not that it stores them.
+- At the end every alert category was OFF on both dev accounts (both menus read, the second one
+  left with Cancel). The Logcat capture was stopped, and the raw interface dump was deleted from the
+  phone.
