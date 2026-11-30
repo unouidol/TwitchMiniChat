@@ -55,7 +55,7 @@ Twitch Mini Chat (TMC) is an Android app that combines a lightweight Twitch clie
 
 **Catch panel**
 - **Base forms that PCG names with their form are now recognized,** such as "Deerling (Spring)", "Vivillon (Meadow)" or "Minior (Meteor)". They now show their tier and, once you have used **Update Pokédex**, **Dex entry: Registered** or **Missing**, where they used to show **Unknown**. The panel keeps the name the chat gave.
-- **Starters and legendaries no longer show Dex entry: Registered by mistake.** **Update Pokédex** reads the Spawnable list only, so for a starter or a legendary that list cannot tell. Such a Pokémon now shows **Dex entry: Unknown**, and Repeat Ball is not suggested for it, unless it is listed as missing.
+- **Starters and legendaries no longer show Dex entry: Registered by mistake.** **Update Pokédex** reads the Spawnable list only, so for a starter or a legendary that list cannot tell. Such a Pokémon now shows **Dex entry: Unknown**, or **Missing** if it is listed as missing, and Repeat Ball is no longer suggested for it.
 
 **Alerts**
 - **The bell shows the alerts that are actually on.** It is on when at least one alert is on for the account, and dimmed when every alert is off, also after you restart the app. Screen readers hear which alerts are on, or "No standard spawn alerts".
