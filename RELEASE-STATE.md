@@ -21,6 +21,12 @@ release". It predated #61 and was not updated with it, and neither was the match
 `AGENTS.md`, so both contradicted the section they pointed to. On 2026-10-15 the `AGENTS.md`
 rule produced a report of a missing update that was not missing.
 
+Partly read again on **2026-11-30, against `origin/main-v5` at `834473b`, with `v5.6.1` still the
+latest release** (`releases/latest` returns `v5.6.1`, and `git ls-remote` shows `v5.6.1^{}` at
+`a11a3a0` and no `v5.7*` tag). Read in that pass: *Test device*, over adb, and the content of
+*Waiting for release*, from the log and from each pull request's merge commit. *Published* was not
+checked again beyond that.
+
 Last verified: **2026-11-20, against `origin/main-v5` at `a11a3a0`, with `v5.6.1` published.**
 The pass #64 describes was made for *Published* and *Test device*:
 - the latest release, and the commit its tag points at (`git ls-remote`);
@@ -233,6 +239,24 @@ merge produces, which is a second edit this file kept needing.
 Until 5.6.1 was published this section read the log from `v5.6.0`, and before 5.6.0 from
 `v5.5.1`. Everything between `v5.6.0` and `v5.6.1` shipped in 5.6.1.
 
+**What 5.7.0 carries, read on 2026-11-30 at `main-v5` `834473b`,** for the release's preparation:
+19 commits in `git log --first-parent v5.6.1..main-v5`, and each pull request's merge commit
+checked with `gh pr view`. This is a dated reading, not a list to keep up to date: the log is still
+the source, and anything merged after `834473b` is not here.
+- **For users:**
+  - the starter and legendary fix in the Smart Catch panel: #134 `25a0c6a`;
+  - the alt dex reading, "Update Alt Dex", and the Form line: #137 `c0f388f` (the probes pinned,
+    the known forms bundled) and #138 `d7a2036`;
+  - Missing Alt Dex form alerts: A1 #146 `b44c830`, and A2 #148 `41a1245`, with the checkbox, the
+    final strings, the policies and `CURRENT_TERMS_VERSION` 4;
+  - F3 (#117), the owed work of the alert settings: #145 `bdf09bc` (seams, no behaviour change),
+    #147 `363f1b1` and #149 `8639445`;
+  - the bell: #150 `887e140` and #151 `43a2bb7`;
+  - renamed main-dex base forms, such as "Deerling (Spring)", in the panel: #152 `834473b`.
+- **Documentation only:** #133 `9939393`, #135 `30610e8`, #136 `f6d8fe7`, #139 `ae9d201`,
+  #140 `11ab326`, #142 `c26d294`, #143 `2eef763`, #144 `3e5dfa7`.
+- **Not yet on `main-v5`:** the version raised to 5.7.0, the release notes, and the device round.
+
 **One thing waits on a branch behind a condition: the web copy of two policy pages, for 5.7.0.**
 
 - **What:** `tmc/privacy.html` and `tmc/data-deletion.html`, on the branch
@@ -254,6 +278,13 @@ Until 5.6.1 was published this section read the log from `v5.6.0`, and before 5.
 - **At publication:** regenerate both pages from the bundled copies on `main-v5` and compare them
   with the branch. If A2's text changed after 2026-11-26, the branch is stale, and the bundled
   copies win. Then fetch each published page back and compare it with the copy in the APK.
+- **Read on 2026-11-27, at `main-v5` `43a2bb7`:** A2 merged as #148 `41a1245` on 2026-11-26, and no
+  later commit on `main-v5` touches `app/src/main/assets/policies/`. The branch is still at
+  `49dd7e0`, and that repository's `main` still at `f3a6793` (`git ls-remote`). The comparison at
+  publication is still owed: this reading does not replace it.
+- **Read again on 2026-11-30, at `main-v5` `834473b`:** still no commit after #148 touches
+  `app/src/main/assets/policies/`, the branch is still at `49dd7e0` and that repository's `main`
+  at `f3a6793`. The comparison at publication is still owed.
 
 The web copy of the data deletion page, which waited here until 2026-11-20, was published at the
 5.6.1 release: see *Publication, in order* under the 5.6.1 release.
@@ -730,8 +761,11 @@ read "prepared on `release/5.6.1`; not built, not installed, not published".
 - the device round, `docs/manual-plan-5.6.1.md`.
 
 **What it carries:** everything in `git log --first-parent v5.6.0..main-v5`, read with that command.
-It carries #123 (F1), #127 (F2), #129, #130 and #131. F3 (#117) is planned for 5.6.2 and is not in
-it.
+It carries #123 (F1), #127 (F2), #129, #130 and #131. F3 (#117) was then planned for 5.6.2 and is
+not in it.
+- **Corrected on 2026-11-27:** there was no 5.6.2. F3 merged on `main-v5` after `v5.6.1`, in three
+  pull requests, so it waits for 5.7.0 with the rest of `git log --first-parent v5.6.1..main-v5`.
+  Read from that log: #145 `bdf09bc`, #147 `363f1b1` and #149 `8639445`.
 
 **What it waits on, in order,** by `AGENTS.md`'s release procedure and the 5.6.0 rulings, which
 still hold:
@@ -1620,33 +1654,58 @@ Two facts that a list of branches does not show, recorded on 2026-11-10 by the o
 
 ## Test device
 
-**Refreshed on 2026-11-23, at the end of #138's device step** (reading 3, "Update Alt Dex", of
-`docs/design-pcg-dex-readings.md`). Read from the device over adb between 15:56 and 16:07 CET, on
-the OnePlus AC2003 (Android 12, API 31). The version and build number are what the phone's
-package manager reports. The sha256 was read on the phone with `sha256sum` on the path `pm path`
-gives.
+**Refreshed on 2026-11-30, from the device.** Read over adb at 10:54 CET, on the OnePlus AC2003
+(Android 12, API 31). The version and build number are what the phone's package manager reports.
+The sha256 was read on the phone with `sha256sum` on the path `pm path` gives.
+
+| App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
+|---|---|---|---|---|---|
+| Stable | `com.fs.twitchminichat` | 5.6.1 (10) | `a11a3a0`, tag `v5.6.1` | `d888243fe53353cbf1e44dacc77fab07303b10a140a1d58a48eb123f506b8111` | 2026-11-20 08:30:27 |
+| Dev | `com.fs.twitchminichat.dev` | 5.6.1-dev (10) | `43f1347`, branch `fix/bell-look-and-short-toast`, #151 | `acc3e602b6a181ff365e1813d147e1b7ded03dd122fe14419ca04b4b14c4b70d` | 2026-11-27 11:14:27 |
+
+- **The stable app is unchanged since 2026-11-20:** the published 5.6.1, with the same sha256 and
+  last update. It was not opened.
+- **The dev app is #151's head `43f1347`, merged on 2026-11-27 as `43a2bb7`.**
+  - The two commits have the same tree, `7bb1ac9…`, so its code is `main-v5` at `43a2bb7`. It does
+    not carry #152, merged after it.
+  - **How the commit was read:** the installed APK was pulled off the phone, and it hashed to the
+    sha256 above. Its dex holds one seven-digit hexadecimal string that names a commit of this
+    repository, `43f1347`, with no `+`. The login screen was not read.
+  - Its embedded commit `43f1347` is not on `main-v5`. It is reached by the kept branch
+    `fix/bell-look-and-short-toast`, on `origin` too.
+  - **No `device-test/` tag reaches it,** read with `git ls-remote --tags origin`: the rule at the
+    end of this section asks for one. The kept branch reaches the commit, as it did for #97's
+    deviation, recorded below.
+  - `firstInstallTime` 2026-10-05 11:42:01 is unchanged, so it was installed over the dev app with
+    its data kept. Who installed it, and how, was not recorded at the time and is not read here.
+- **What it replaced:** #138's `33a1b4d`, recorded below.
+- **"Disable permission monitoring": its state since 2026-11-14 was not read.**
+
+**Until 2026-11-30 this section read as follows, refreshed on 2026-11-23, at the end of #138's
+device step** (reading 3, "Update Alt Dex", of `docs/design-pcg-dex-readings.md`). It was rewritten
+as history on 2026-11-30, in the past tense. It was read from the device over adb between 15:56 and
+16:07 CET, on the OnePlus AC2003 (Android 12, API 31).
 
 | App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
 |---|---|---|---|---|---|
 | Stable | `com.fs.twitchminichat` | 5.6.1 (10) | `a11a3a0`, tag `v5.6.1` | `d888243fe53353cbf1e44dacc77fab07303b10a140a1d58a48eb123f506b8111` | 2026-11-20 08:30:27 |
 | Dev | `com.fs.twitchminichat.dev` | 5.6.1-dev (10) | `33a1b4d`, tag `device-test/5.6.1-dev-10-33a1b4d`, #138 | `4676b807b493dfcaa2819914f0e6f6fd9f75615979ee37c8340fd8d02931187a` | 2026-11-23 16:00:21 |
 
-- **The stable app is unchanged since 2026-11-20:** the published 5.6.1, with the same sha256 and
+- **The stable app was unchanged since 2026-11-20:** the published 5.6.1, with the same sha256 and
   last update, read at 15:56 and again at 16:11. It was not opened.
-- **The dev app is #138's tested head `33a1b4d`, merged on 2026-11-23 as `d7a2036`.**
-  - The two commits have the same tree, `b74b62d…`, so its code is `main-v5` at `d7a2036`.
+- **The dev app was #138's tested head `33a1b4d`, merged on 2026-11-23 as `d7a2036`.**
+  - The two commits have the same tree, `b74b62d…`, so its code was `main-v5` at `d7a2036`.
   - Its embedded commit `33a1b4d` is not on `main-v5`. It is reached by the tag
     `device-test/5.6.1-dev-10-33a1b4d` and the kept branch `feat/pcg-alt-dex-reading`.
-  - It is the dev debug build from `33a1b4d`, built on `nbpromec1` with a clean tree. Its login
-    screen reads "Version 5.6.1-dev (build 10, 33a1b4d)", with no `+`. The built APK's sha256 is
+  - It was the dev debug build from `33a1b4d`, built on `nbpromec1` with a clean tree. Its login
+    screen read "Version 5.6.1-dev (build 10, 33a1b4d)", with no `+`. The built APK's sha256 was
     the installed one.
   - It was installed with `adb install -r` over the dev app only, with its data kept:
-    `firstInstallTime` 2026-10-05 11:42:01 is unchanged.
-  - GeckoView's `extensions.json` lists `pcg-probe@example.com` at `1.3.0`, active, read after
+    `firstInstallTime` 2026-10-05 11:42:01 was unchanged.
+  - GeckoView's `extensions.json` listed `pcg-probe@example.com` at `1.3.0`, active, read after
     the device step.
-  - **It stays until the release round,** by the owner's instruction for #138: nothing was
-    restored after the device step.
-  - The tag was pushed and confirmed with `git ls-remote --tags origin` before this record was
+  - It was to stay until the release round, by the owner's instruction for #138.
+  - The tag was pushed and confirmed with `git ls-remote --tags origin` before that record was
     written.
 - **What it replaced:** the 5.6.1 round's D, `a11a3a0`, sha256 `dddac120…f26634e1`, read on the
   phone at 15:56, before the install.
