@@ -268,6 +268,27 @@ download buttons silently, with no error anywhere in this repository.
 - Write release notes for users rather than for developers, following the structure of the
   previous releases: what the application is, what changed, what to download, how to
   install, and contacts.
+- Mark the short "What's new" that the app shows in its update window (Federico's ruling,
+  2026-12-03). Put the opening paragraph of the release's "What's new" section between
+  these two lines, each on its own line:
+
+  ```
+  <!-- tmc:whats-new -->
+  One to three sentences for users.
+  <!-- /tmc:whats-new -->
+  ```
+
+  - **Why:** from 5.7.1 on, the app reads the latest release's body from the same GitHub
+    response it already fetches, and shows only what lies between the two markers
+    (`ReleaseWhatsNew`). GitHub does not display HTML comments, so the release page reads
+    as before.
+  - **What the app does with it:** it removes HTML and Markdown markup, shows the rest as
+    plain text with no links, and cuts it at 500 characters. Keep it shorter than that.
+  - **Without the markers,** or with nothing between them, the window shows no "What's
+    new", only its download button. Nothing fails, so nothing reminds you: check the
+    published body for both markers.
+  - **Where it lives:** the markers go in `docs/release-notes-X.Y.Z.md` like the rest of the
+    body, which is published as the release body.
 
 Release procedure:
 
