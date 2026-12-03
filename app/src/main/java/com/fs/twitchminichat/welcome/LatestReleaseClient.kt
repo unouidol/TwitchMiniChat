@@ -43,12 +43,12 @@ object LatestReleaseClient {
     )
 
     /**
-     * Fetches the latest release's tag, blocking the calling thread for at most twice
-     * [NETWORK_TIMEOUT_MS].
+     * Fetches the latest release's tag and notes, blocking the calling thread for at most
+     * twice [NETWORK_TIMEOUT_MS].
      *
-     * @return the tag, for example `v5.6.1`, or `null` on any failure.
+     * @return the release, for example tag `v5.6.1`, or `null` on any failure.
      */
-    fun fetchLatestTag(): String? {
+    fun fetchLatestRelease(): FetchedRelease? {
         var connection: HttpURLConnection? = null
 
         return try {
@@ -68,10 +68,14 @@ object LatestReleaseClient {
                 null
             }
 
-            val tag = LatestReleaseResponse.latestTag(status, body)
-            // The status and whether a tag came back, never the body.
-            Log.d(TAG, "update check status=$status tagFound=${tag != null}")
-            tag
+            val release = LatestReleaseResponse.latestRelease(status, body)
+            // The status and whether a tag and notes came back, never the body.
+            Log.d(
+                TAG,
+                "update check status=$status tagFound=${release != null} " +
+                    "notesFound=${release?.notes != null}"
+            )
+            release
         } catch (error: Exception) {
             Log.d(TAG, "update check failed: ${error.javaClass.simpleName}")
             null

@@ -1,6 +1,7 @@
 package com.fs.twitchminichat.welcome
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 
 /**
@@ -12,7 +13,8 @@ import androidx.core.content.edit
  * `LocalDataCleanerKeepAccountsTest` pins that. After either reset the page shows as on a
  * first launch, and the terms gate comes back with it.
  *
- * Nothing in it identifies the user: a version code, two release tags and a time.
+ * Nothing in it identifies the user: a version code, two release tags, a time, and the
+ * public "What's new" text of the latest release.
  */
 class WelcomePrefs(context: Context) {
 
@@ -32,7 +34,8 @@ class WelcomePrefs(context: Context) {
             prefs.getLong(KEY_LAST_CHECK_EPOCH_MS, 0L)
         } else {
             null
-        }
+        },
+        latestWhatsNew = prefs.getString(KEY_LATEST_RELEASE_WHATS_NEW, null)
     )
 
     /*
@@ -55,9 +58,34 @@ class WelcomePrefs(context: Context) {
         prefs.edit { putLong(KEY_LAST_CHECK_EPOCH_MS, epochMs) }
     }
 
-    /** Records the tag a successful check found. */
-    fun recordLatestTag(tag: String) {
-        prefs.edit { putString(KEY_LATEST_RELEASE_TAG, tag) }
+    /**
+     * Records the release a successful check found, its tag and its "What's new" in one
+     * edit, so that a text is never read under another release's tag. A release without
+     * one removes the previous text.
+     */
+    fun recordLatestRelease(release: StoredRelease) {
+        prefs.edit {
+            putString(KEY_LATEST_RELEASE_TAG, release.tag)
+            if (release.whatsNew == null) {
+                remove(KEY_LATEST_RELEASE_WHATS_NEW)
+            } else {
+                putString(KEY_LATEST_RELEASE_WHATS_NEW, release.whatsNew)
+            }
+        }
+    }
+
+    /**
+     * Calls [listener] on the main thread after any change to this file, as
+     * [SharedPreferences.registerOnSharedPreferenceChangeListener] does. The file keeps
+     * only a weak reference, so the caller must hold [listener] while it is registered.
+     */
+    fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    /** Undoes [registerListener]. */
+    fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
     companion object {
@@ -68,5 +96,6 @@ class WelcomePrefs(context: Context) {
         private const val KEY_LATEST_RELEASE_TAG = "latest_release_tag"
         private const val KEY_DISMISSED_RELEASE_TAG = "dismissed_release_tag"
         private const val KEY_LAST_CHECK_EPOCH_MS = "last_check_epoch_ms"
+        private const val KEY_LATEST_RELEASE_WHATS_NEW = "latest_release_whats_new"
     }
 }

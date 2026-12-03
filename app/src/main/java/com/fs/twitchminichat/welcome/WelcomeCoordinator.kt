@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import com.fs.twitchminichat.BuildConfig
+import com.fs.twitchminichat.TermsPrefs
 import kotlin.concurrent.thread
 
 /**
@@ -17,16 +18,23 @@ object WelcomeCoordinator {
     private const val TAG = "TMC_WELCOME"
 
     /**
+     * Whether this build shows what a check found: the start page's notice, the menu page's
+     * notice. Stable only, like the check.
+     */
+    private val showsUpdateNotice: Boolean
+        get() = BuildConfig.UPDATE_NOTICE_ENABLED
+
+    /**
      * The welcome decision of one start, run once the terms are accepted.
      *
      * The order matters:
      * 1. **Decide from what is stored.** A check started now can only affect a later start,
      *    so an answer arriving mid-session never raises the page.
      * 2. **Record before showing.** The page counts as seen once it is shown.
-     * 3. **Start the check last,** off the main thread. Nothing here waits for it.
      *
-     * Running only after the terms are accepted keeps the check, a request declared in the
-     * privacy policy, from going out before that policy has been accepted.
+     * The version check is not started here. The main screen claims it from its
+     * [UpdateCheckGate] and calls [startCheckIfDue], also for the starts that skip this
+     * decision because they opened a chat.
      */
     fun runStartDecision(activity: FragmentActivity) {
         val prefs = WelcomePrefs(activity)
@@ -36,7 +44,7 @@ object WelcomeCoordinator {
             state = state,
             installedVersionCode = BuildConfig.VERSION_CODE,
             installedVersionName = BuildConfig.VERSION_NAME,
-            updateNoticeEnabled = BuildConfig.UPDATE_NOTICE_ENABLED
+            updateNoticeEnabled = showsUpdateNotice
         )
         prefs.recordStart(WelcomePolicy.recordAfterStart(state, page, BuildConfig.VERSION_CODE))
         Log.d(TAG, "start decision=${page?.situation ?: "none"}")
@@ -44,8 +52,6 @@ object WelcomeCoordinator {
         if (page != null) {
             WelcomeDialogFragment.show(activity.supportFragmentManager, page)
         }
-
-        startCheckIfDue(activity.applicationContext, state.lastCheckEpochMs)
     }
 
     /** Opens the page from Safety & Privacy. It records nothing, and dismisses nothing. */
@@ -53,14 +59,15 @@ object WelcomeCoordinator {
         val page = WelcomePolicy.pageForMenu(
             state = WelcomePrefs(activity).read(),
             installedVersionName = BuildConfig.VERSION_NAME,
-            updateNoticeEnabled = BuildConfig.UPDATE_NOTICE_ENABLED
+            updateNoticeEnabled = showsUpdateNotice
         )
         WelcomeDialogFragment.show(activity.supportFragmentManager, page)
     }
 
     /**
-     * Starts the daily version check if it is due. Dev builds never check
-     * ([WelcomePolicy.isCheckDue]).
+     * Starts the version check if it is due. Dev builds never check
+     * ([WelcomePolicy.isCheckDue]), and no build checks before the current terms are
+     * accepted.
      *
      * The attempt is recorded before the request goes out, so a failure also waits a day.
      * That is what "at most once a day" means: an offline phone does not ask again at
@@ -70,19 +77,37 @@ object WelcomeCoordinator {
      * afterwards. That is accepted knowingly, as `LocalDataCleaner` accepts the alert
      * audio watcher's lines: the tag is a fact about GitHub, not about the user, and the
      * file it lands in still reads as a first launch.
+     *
+     * @param trigger what made the caller ask, for the log only.
      */
-    private fun startCheckIfDue(context: Context, lastCheckEpochMs: Long?) {
+    fun startCheckIfDue(context: Context, trigger: CheckTrigger) {
+        val appContext = context.applicationContext
+        val prefs = WelcomePrefs(appContext)
         val now = System.currentTimeMillis()
-        if (!WelcomePolicy.isCheckDue(BuildConfig.UPDATE_NOTICE_ENABLED, lastCheckEpochMs, now)) {
-            return
-        }
+        val due = WelcomePolicy.isCheckDue(
+            updateNoticeEnabled = BuildConfig.UPDATE_NOTICE_ENABLED,
+            termsAccepted = TermsPrefs.hasAcceptedCurrentVersion(appContext),
+            lastCheckEpochMs = prefs.read().lastCheckEpochMs,
+            nowEpochMs = now
+        )
+        Log.d(TAG, "check trigger=$trigger due=$due")
+        if (!due) return
 
-        val prefs = WelcomePrefs(context)
         prefs.recordCheckAttempt(now)
 
         thread(name = "tmc-update-check") {
-            WelcomePolicy.storableTag(LatestReleaseClient.fetchLatestTag())
-                ?.let(prefs::recordLatestTag)
+            recordRelease(appContext, LatestReleaseClient.fetchLatestRelease())
         }
+    }
+
+    /**
+     * Stores what a check found, if anything is storable.
+     *
+     * @return what was stored, or `null` when nothing was.
+     */
+    fun recordRelease(context: Context, fetched: FetchedRelease?): StoredRelease? {
+        val stored = WelcomePolicy.storableRelease(fetched) ?: return null
+        WelcomePrefs(context).recordLatestRelease(stored)
+        return stored
     }
 }

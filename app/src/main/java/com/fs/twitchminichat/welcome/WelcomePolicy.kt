@@ -10,13 +10,49 @@ package com.fs.twitchminichat.welcome
  * @property latestReleaseTag the tag from the last successful version check.
  * @property dismissedReleaseTag the tag whose update notice was last shown.
  * @property lastCheckEpochMs when the last version check was attempted, successful or not.
+ * @property latestWhatsNew the plain-text "What's new" of [latestReleaseTag], or `null`
+ *     when that release's notes had none. Written in the same edit as the tag, so it
+ *     always belongs to it.
  */
 data class WelcomeState(
     val lastSeenVersionCode: Int? = null,
     val latestReleaseTag: String? = null,
     val dismissedReleaseTag: String? = null,
-    val lastCheckEpochMs: Long? = null
+    val lastCheckEpochMs: Long? = null,
+    val latestWhatsNew: String? = null
 )
+
+/**
+ * What a successful check stores: a tag that parses, and its "What's new" already reduced
+ * to plain text by [ReleaseWhatsNew], or `null`.
+ */
+data class StoredRelease(
+    val tag: String,
+    val whatsNew: String?
+)
+
+/**
+ * The dot on Safety & Privacy, present while a newer release is known.
+ *
+ * @property version the newer release, as users read it: `5.7.1`.
+ * @property whatsNew the text the update window shows above its button, or `null`.
+ */
+data class UpdateDot(
+    val version: String,
+    val whatsNew: String?
+)
+
+/** What made a version check be considered. Logged, and otherwise only informative. */
+enum class CheckTrigger {
+    /** An ordinary start of the main screen. */
+    START,
+
+    /** A start or a new intent that opened a chat directly: a tapped alert, or a sign-in. */
+    OPENED_TO_AN_ACCOUNT,
+
+    /** The main screen came back after at least [WelcomePolicy.BACKGROUND_RECHECK_MS]. */
+    RETURN_FROM_BACKGROUND
+}
 
 /**
  * What a start writes back: the version it ran, and the tag whose notice has been shown.
@@ -74,6 +110,13 @@ object WelcomePolicy {
 
     /** At most one version check per this interval: "at most once a day". */
     const val CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
+
+    /**
+     * How long the main screen must have been away before its return considers a check:
+     * one hour, Federico's choice of 2026-12-03. It only decides when [isCheckDue] is asked;
+     * [CHECK_INTERVAL_MS] still decides whether a request goes out.
+     */
+    const val BACKGROUND_RECHECK_MS = 60L * 60L * 1000L
 
     /**
      * Whether this start runs the welcome decision.
@@ -144,6 +187,23 @@ object WelcomePolicy {
         }
     )
 
+    /**
+     * The dot on Safety & Privacy, or `null` for none.
+     *
+     * It depends only on the latest known release and the installed version, and on nothing
+     * that records a page or a window as seen. So closing the update window leaves it, and
+     * installing the release removes it, with nothing to clear.
+     */
+    fun updateDot(
+        state: WelcomeState,
+        installedVersionName: String,
+        updateNoticeEnabled: Boolean
+    ): UpdateDot? {
+        val version = availableUpdate(state, installedVersionName, updateNoticeEnabled)
+            ?: return null
+        return UpdateDot(version = version, whatsNew = state.latestWhatsNew)
+    }
+
     /** The page Safety & Privacy opens. It names a newer release whenever one is known. */
     fun pageForMenu(
         state: WelcomeState,
@@ -168,27 +228,35 @@ object WelcomePolicy {
     /**
      * Whether a version check is due.
      *
+     * Never before the current terms are accepted: the request is declared in the privacy
+     * policy, and must not go out before that policy has been accepted.
+     *
      * A last attempt dated in the future counts as due. That happens when the clock was
      * set back, and without this a wrong clock could silence the check until the date
      * came round again.
      */
     fun isCheckDue(
         updateNoticeEnabled: Boolean,
+        termsAccepted: Boolean,
         lastCheckEpochMs: Long?,
         nowEpochMs: Long
     ): Boolean {
-        if (!updateNoticeEnabled) return false
+        if (!updateNoticeEnabled || !termsAccepted) return false
         val last = lastCheckEpochMs ?: return true
         if (last > nowEpochMs) return true
         return nowEpochMs - last >= CHECK_INTERVAL_MS
     }
 
     /**
-     * The tag a finished check stores, or `null` to store nothing and keep what was there.
-     * A tag that does not parse is never stored.
+     * What a finished check stores, or `null` to store nothing and keep what was there.
+     * A tag that does not parse is never stored. The notes are reduced to their marked
+     * "What's new" section, as plain text, and stored with the tag even when there is none,
+     * so that an older release's text never stays under a newer tag.
      */
-    fun storableTag(fetchedTag: String?): String? =
-        fetchedTag?.takeIf { ReleaseVersion.parseTag(it) != null }
+    fun storableRelease(fetched: FetchedRelease?): StoredRelease? {
+        val tag = fetched?.tag?.takeIf { ReleaseVersion.parseTag(it) != null } ?: return null
+        return StoredRelease(tag = tag, whatsNew = ReleaseWhatsNew.extract(fetched.notes))
+    }
 
     private fun availableUpdate(
         state: WelcomeState,
@@ -221,5 +289,60 @@ class WelcomeStartGate(pending: Boolean) {
         if (!pending) return false
         pending = false
         return true
+    }
+}
+
+/**
+ * Remembers whether the main screen owes a version check, and why.
+ *
+ * Every creation of the screen owes one, whether it opened a chat from an alert or not,
+ * and so does a new intent that opens a chat. A return after
+ * [WelcomePolicy.BACKGROUND_RECHECK_MS] or more owes one too. The time away is kept in
+ * memory only: when the process dies, the next start is a creation, which owes a check
+ * anyway.
+ *
+ * Owing a check is not making one. The owner claims it once the terms are accepted, and
+ * [WelcomePolicy.isCheckDue] still applies the daily limit to every claim.
+ *
+ * @param clock the current time in epoch milliseconds, injected for tests.
+ */
+class UpdateCheckGate(private val clock: () -> Long) {
+
+    private var owed: CheckTrigger? = null
+    private var stoppedAtEpochMs: Long? = null
+
+    /** The screen was created, from an alert or a sign-in when [openedToAnAccount]. */
+    fun onCreated(openedToAnAccount: Boolean) {
+        owed = if (openedToAnAccount) CheckTrigger.OPENED_TO_AN_ACCOUNT else CheckTrigger.START
+    }
+
+    /** A new intent opened a chat while the screen already existed. */
+    fun onOpenedToAnAccount() {
+        owed = CheckTrigger.OPENED_TO_AN_ACCOUNT
+    }
+
+    /** The screen is no longer visible. */
+    fun onStopped() {
+        stoppedAtEpochMs = clock()
+    }
+
+    /**
+     * The screen is visible again. A time away dated in the future counts as long, as a
+     * clock set back does in [WelcomePolicy.isCheckDue].
+     */
+    fun onStarted() {
+        val stoppedAt = stoppedAtEpochMs ?: return
+        stoppedAtEpochMs = null
+        val now = clock()
+        if (now < stoppedAt || now - stoppedAt >= WelcomePolicy.BACKGROUND_RECHECK_MS) {
+            owed = owed ?: CheckTrigger.RETURN_FROM_BACKGROUND
+        }
+    }
+
+    /** The check owed, at most once; `null` when none is owed. */
+    fun claim(): CheckTrigger? {
+        val trigger = owed
+        owed = null
+        return trigger
     }
 }
