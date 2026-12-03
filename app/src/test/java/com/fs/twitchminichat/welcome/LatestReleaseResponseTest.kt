@@ -29,45 +29,45 @@ class LatestReleaseResponseTest {
 
     @Test
     fun realAnswer_givesItsTag() {
-        assertEquals("v5.5.1", LatestReleaseResponse.latestTag(200, realAnswer))
+        assertEquals("v5.5.1", LatestReleaseResponse.latestRelease(200, realAnswer)?.tag)
     }
 
     /** 403 is what the unauthenticated rate limit answers. */
     @Test
     fun anyStatusButOk_givesNothing() {
         for (status in listOf(0, 204, 301, 304, 403, 404, 429, 500, 503)) {
-            assertNull("status $status", LatestReleaseResponse.latestTag(status, realAnswer))
+            assertNull("status $status", LatestReleaseResponse.latestRelease(status, realAnswer))
         }
     }
 
     @Test
     fun missingOrUnreadableBody_givesNothing() {
         for (body in listOf(null, "", "not json", "[1, 2]", "{", "<html></html>")) {
-            assertNull("body <$body>", LatestReleaseResponse.latestTag(200, body))
+            assertNull("body <$body>", LatestReleaseResponse.latestRelease(200, body))
         }
     }
 
     @Test
     fun missingOrNonStringTag_givesNothing() {
-        assertNull(LatestReleaseResponse.latestTag(200, """{"name": "x"}"""))
-        assertNull(LatestReleaseResponse.latestTag(200, """{"tag_name": null}"""))
-        assertNull(LatestReleaseResponse.latestTag(200, """{"tag_name": 561}"""))
+        assertNull(LatestReleaseResponse.latestRelease(200, """{"name": "x"}"""))
+        assertNull(LatestReleaseResponse.latestRelease(200, """{"tag_name": null}"""))
+        assertNull(LatestReleaseResponse.latestRelease(200, """{"tag_name": 561}"""))
     }
 
     @Test
     fun unparsableTag_givesNothing() {
-        assertNull(LatestReleaseResponse.latestTag(200, """{"tag_name": "v5.6.1-rc1"}"""))
-        assertNull(LatestReleaseResponse.latestTag(200, """{"tag_name": "latest"}"""))
+        assertNull(LatestReleaseResponse.latestRelease(200, """{"tag_name": "v5.6.1-rc1"}"""))
+        assertNull(LatestReleaseResponse.latestRelease(200, """{"tag_name": "latest"}"""))
     }
 
     /** The endpoint excludes both; the parser checks again. */
     @Test
     fun draftOrPreRelease_givesNothing() {
         assertNull(
-            LatestReleaseResponse.latestTag(200, """{"tag_name": "v5.6.1", "draft": true}""")
+            LatestReleaseResponse.latestRelease(200, """{"tag_name": "v5.6.1", "draft": true}""")
         )
         assertNull(
-            LatestReleaseResponse.latestTag(200, """{"tag_name": "v5.6.1", "prerelease": true}""")
+            LatestReleaseResponse.latestRelease(200, """{"tag_name": "v5.6.1", "prerelease": true}""")
         )
     }
 
@@ -93,5 +93,29 @@ class LatestReleaseResponseTest {
     fun defaultLimit_isFarAboveTodaysAnswer() {
         val todaysAnswerBytes = 11_625
         assertTrue(LatestReleaseResponse.MAX_BODY_BYTES > 20 * todaysAnswerBytes)
+    }
+
+    /** The notes come from the answer already read: the same request, one more field. */
+    @Test
+    fun releaseNotes_areReadFromTheSameAnswer() {
+        val answer = """{"tag_name": "v5.7.1", "body": "Notes\r\n<!-- tmc:whats-new -->Hi<!-- /tmc:whats-new -->"}"""
+        assertEquals(
+            FetchedRelease("v5.7.1", "Notes\r\n<!-- tmc:whats-new -->Hi<!-- /tmc:whats-new -->"),
+            LatestReleaseResponse.latestRelease(200, answer)
+        )
+    }
+
+    /** Missing or malformed notes never cost the tag. */
+    @Test
+    fun missingOrMalformedNotes_keepTheTag() {
+        assertEquals(FetchedRelease("v5.5.1", null), LatestReleaseResponse.latestRelease(200, realAnswer))
+        assertEquals(
+            FetchedRelease("v5.7.1", null),
+            LatestReleaseResponse.latestRelease(200, """{"tag_name": "v5.7.1", "body": null}""")
+        )
+        assertEquals(
+            FetchedRelease("v5.7.1", null),
+            LatestReleaseResponse.latestRelease(200, """{"tag_name": "v5.7.1", "body": {"x": 1}}""")
+        )
     }
 }

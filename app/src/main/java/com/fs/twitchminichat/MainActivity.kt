@@ -22,6 +22,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.fs.twitchminichat.pcg.PcgNotificationChannelManager
 import com.google.firebase.messaging.FirebaseMessaging
 import com.fs.twitchminichat.ui.input.PagerKeyboardDismissController
+import com.fs.twitchminichat.welcome.UpdateCheckGate
 import com.fs.twitchminichat.welcome.WelcomeCoordinator
 import com.fs.twitchminichat.welcome.WelcomePolicy
 import com.fs.twitchminichat.welcome.WelcomeStartGate
@@ -65,6 +66,13 @@ class MainActivity : AppCompatActivity(), CurrentChatPageSource {
      * claimed after the terms are accepted.
      */
     private var welcomeStartGate = WelcomeStartGate(pending = false)
+
+    /**
+     * Whether this screen owes a version check: at every creation, when a new intent opens
+     * a chat, and after a return from at least an hour away. Claimed after the terms are
+     * accepted, like [welcomeStartGate], but also by the starts that skip the welcome page.
+     */
+    private val updateCheckGate = UpdateCheckGate(System::currentTimeMillis)
 
     private var pagerKeyboardDismissController: PagerKeyboardDismissController? = null
     private var pagerKeyboardDismissCallback: ViewPager2.OnPageChangeCallback? = null
@@ -117,6 +125,7 @@ class MainActivity : AppCompatActivity(), CurrentChatPageSource {
                 openedToAnAccount = openedFromIntent
             )
         )
+        updateCheckGate.onCreated(openedToAnAccount = openedFromIntent)
 
         RemoteDeletionChecker.checkOnceOnAppOpen(
             context = this,
@@ -182,7 +191,9 @@ class MainActivity : AppCompatActivity(), CurrentChatPageSource {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        if (handleIntent(intent)) {
+            updateCheckGate.onOpenedToAnAccount()
+        }
     }
 
     private fun handleIntent(intent: Intent): Boolean {
@@ -373,6 +384,10 @@ class MainActivity : AppCompatActivity(), CurrentChatPageSource {
             if (welcomeStartGate.claim()) {
                 WelcomeCoordinator.runStartDecision(this)
             }
+            // After the decision, which reads what is stored before an answer can change it.
+            updateCheckGate.claim()?.let { trigger ->
+                WelcomeCoordinator.startCheckIfDue(this, trigger)
+            }
         }
     }
 
@@ -419,6 +434,7 @@ class MainActivity : AppCompatActivity(), CurrentChatPageSource {
 
     override fun onStart() {
         super.onStart()
+        updateCheckGate.onStarted()
         ContextCompat.registerReceiver(
             this,
             accountsChangedReceiver,
@@ -429,6 +445,7 @@ class MainActivity : AppCompatActivity(), CurrentChatPageSource {
 
     override fun onStop() {
         super.onStop()
+        updateCheckGate.onStopped()
         unregisterReceiver(accountsChangedReceiver)
     }
 

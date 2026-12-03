@@ -650,6 +650,15 @@
     <string name="welcome_close">Close</string>
     <string name="project_link_no_app">No app on this phone can open this link.</string>
 
+    <!--
+        The update dot on Safety & Privacy and the window it opens (UpdateAvailableDialogFragment).
+        The window reuses the welcome page's notice, download and close strings. The
+        description is what a screen reader says for the Safety & Privacy control while the
+        dot is shown, with the newer version.
+    -->
+    <string name="update_whats_new_heading">What\'s new</string>
+    <string name="safety_privacy_update_available_description">Safety &amp; Privacy. Update available: %1$s</string>
+
     <string name="bug_report">Bug report</string>
     <string name="bug_report_where">Bugs and problems are reported on the TMC Discord server, in the #%1$s channel.</string>
     <string name="bug_report_include">Describe what you did, what you expected, and what happened instead. Include your phone model and Android version, and a screenshot if you can.</string>

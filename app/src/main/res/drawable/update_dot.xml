@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The update dot on Safety & Privacy: an amber fill in a black ring. Why both, and the
+    contrast each gives, is next to the two colours in colors.xml.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/update_dot_fill" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/update_dot_ring" />
+</shape>

@@ -10,6 +10,8 @@ import android.widget.TextView
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import com.fs.twitchminichat.diagnostics.DiagnosticsExportGesture
+import com.fs.twitchminichat.welcome.UpdateDotBinder
+import com.fs.twitchminichat.welcome.WelcomeCoordinator
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +28,9 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
     private lateinit var pendingRequestStore: OAuthPendingRequestStore
     private lateinit var itemTouchHelper: ItemTouchHelper
 
+    /** The update dot on the Safety & Privacy button; listens only while started. */
+    private var updateDotBinder: UpdateDotBinder? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -37,6 +42,12 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         val btnSafetyPrivacy = view.findViewById<Button>(R.id.btnSafetyPrivacy)
         val btnPrivacyPolicy = view.findViewById<Button>(R.id.btnPrivacyPolicy)
         val btnTermsOfUse = view.findViewById<Button>(R.id.btnTermsOfUse)
+        updateDotBinder = UpdateDotBinder(
+            anchor = btnSafetyPrivacy,
+            dot = view.findViewById(R.id.dotSafetyPrivacyUpdate),
+            // The button's own text describes it.
+            baseDescription = null
+        )
 
         adapter = AccountsAdapter(
             onClick = { cfg ->
@@ -120,7 +131,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         }
 
         btnSafetyPrivacy.setOnClickListener {
-            SafetyPrivacyActivity.start(requireContext())
+            WelcomeCoordinator.onSafetyPrivacyTapped(requireActivity())
         }
 
         btnPrivacyPolicy.setOnClickListener {
@@ -147,9 +158,24 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
 
 
 
+    override fun onStart() {
+        super.onStart()
+        updateDotBinder?.start()
+    }
+
     override fun onResume() {
         super.onResume()
         refreshList()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        updateDotBinder?.stop()
+    }
+
+    override fun onDestroyView() {
+        updateDotBinder = null
+        super.onDestroyView()
     }
 
     /**

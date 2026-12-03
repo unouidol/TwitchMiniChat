@@ -1832,34 +1832,69 @@ Two facts that a list of branches does not show, recorded on 2026-11-10 by the o
 
 ## Test device
 
-**Refreshed on 2026-11-30 at 16:27 CET, from the device,** after 5.7.0's publication. Read over adb
-on the OnePlus AC2003 (Android 12, API 31). The version and build number are what the phone's
+**Refreshed on 2026-12-03 at 10:46 CET, from the device,** after #158's second device step. Read
+over adb on the OnePlus AC2003 (Android 12). The version and build number are what the phone's
 package manager reports. The sha256 was read on the phone with `sha256sum` on the path `pm path`
 gives.
 
 | App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
 |---|---|---|---|---|---|
 | Stable | `com.fs.twitchminichat` | 5.7.0 (11) | `059a8d3`, tag `v5.7.0` | `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c` | 2026-11-30 16:07:00 |
+| Dev | `com.fs.twitchminichat.dev` | 5.7.0-dev (11) | `66a7993`, tag `device-test/5.7.0-dev-11-66a7993`, #158 | `a032c1ee93e683e9f4b07799454b0a1e6a8d78059f0de52c298cd65ce5aa9d3f` | 2026-12-03 10:43:02 |
+
+- **The stable app is the published 5.7.0, unchanged since 2026-11-30:** the same sha256,
+  `lastUpdateTime` and `firstInstallTime` (2026-04-08 08:43:49) as the 16:27 reading of that day.
+  It was not opened.
+- **The dev app is the dev debug build of #158's branch `feat/update-dot` at `66a7993`.**
+  - Built on `nbpromec1` with `:app:assembleDevDebug` from the branch's head `66a7993`, with
+    `git status --porcelain --untracked-files=all` printing nothing before and after. Its
+    `BuildConfig.GIT_SHA` is `66a7993`, with no `+`, read from the generated source.
+  - The built arm64 APK hashed to the sha256 above, and so did the installed one. It was installed
+    with `adb install -r` at 10:43:02 (`Success`). `firstInstallTime` 2026-10-05 11:42:01 is
+    unchanged, so the dev app's data was kept.
+  - **Its commit is not on `main-v5`.** The tag `device-test/5.7.0-dev-11-66a7993` was pushed and
+    confirmed with `git ls-remote origin`, which showed it on `66a7993`, as the rule at the end of
+    this section asks.
+  - **It carries the update notice test hook,** `DebugUpdateNoticeReceiver`, as every devDebug
+    build from #158 on does. The device step stored a fake latest release through it. The last
+    one stored was `v5.7.0`, equal to the installed version, so the dev app shows no update dot.
+    Dev builds never check the network, so nothing replaces it until another broadcast or a
+    reinstall that clears the data.
+- **What it replaced, the same morning: the build of #158's earlier head `cb70778`**, installed
+  at 10:24:45 for the first device step. Its sha256 began `80ee68b9827e7e6f`, and only that
+  prefix was recorded before the APK was rebuilt. It had no tag. The branch reaches `cb70778`.
+- **Before it, from 2026-11-30 14:06:18, the dev build of `main-v5` at `6188e4c`**, recorded
+  below.
+- **"Disable permission monitoring": not read.** Nothing in either device step needed a system
+  setting changed.
+
+**Until 10:24 on 2026-12-03 this section read as follows, refreshed on 2026-11-30 at 16:27 CET,**
+after 5.7.0's publication. It was rewritten as history on 2026-12-03, in the past tense. It was
+read over adb on the same phone (Android 12, API 31).
+
+| App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
+|---|---|---|---|---|---|
+| Stable | `com.fs.twitchminichat` | 5.7.0 (11) | `059a8d3`, tag `v5.7.0` | `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c` | 2026-11-30 16:07:00 |
 | Dev | `com.fs.twitchminichat.dev` | 5.7.0-dev (11) | `6188e4c`, tag `device-test/5.7.0-dev-11-6188e4c`, #155 | `329b89b8b671e62410dfd783fc9c957be2fe47248df6d14d5e0b5f7935b5358f` | 2026-11-30 14:06:18 |
 
-- **The stable app is the published 5.7.0:** R's arm64 APK, installed with `adb install -r` at
+- **The stable app was the published 5.7.0:** R's arm64 APK, installed with `adb install -r` at
   16:07:00 over the published 5.6.1, which it updated in place (`firstInstallTime` 2026-04-08
-  08:43:49 unchanged). Its sha256 is the published asset's. The 5.6.1 it replaced, sha256
+  08:43:49 unchanged). Its sha256 was the published asset's. The 5.6.1 it replaced, sha256
   `d888243f…`, was pulled first and is kept in `TMC-5.7.0-round` on `nbpromec1`.
 - **Until 16:07:00 on 2026-11-30 the stable app was the published 5.6.1,** unchanged since
   2026-11-20, as the 14:33 reading recorded.
-- **The dev app is the dev debug build of `main-v5` at `6188e4c`, #155's squash merge.**
+- **The dev app was the dev debug build of `main-v5` at `6188e4c`, #155's squash merge.**
   - Built on `nbpromec1` with `:app:assembleDevDebug`, the clone detached at `6188e4c` and
     `git status --porcelain --untracked-files=all` printing nothing before and after. Its
-    `BuildConfig.GIT_SHA` is `6188e4c`, with no `+`.
+    `BuildConfig.GIT_SHA` was `6188e4c`, with no `+`.
   - The built APK hashed to the sha256 above, and so did the installed one. It was installed with
-    `adb install -r` at 14:06:18 (`Success`). `firstInstallTime` 2026-10-05 11:42:01 is unchanged,
-    so the dev app's data was kept.
+    `adb install -r` at 14:06:18 (`Success`). `firstInstallTime` 2026-10-05 11:42:01 was
+    unchanged, so the dev app's data was kept.
   - The account list read "Version 5.7.0-dev (build 11, 6188e4c)".
-  - **Its commit is on `main-v5`,** so the rule at the end of this section does not ask for a tag,
+  - **Its commit is on `main-v5`,** so the rule at the end of this section did not ask for a tag,
     as for `5ae4bf2` below. The tag `device-test/5.7.0-dev-11-6188e4c` was pushed at the owner's
     request and confirmed with `git ls-remote --tags origin`.
-- **What it replaced: D, the final round's build, never recorded here until now.** It was the dev
+- **What it replaced: D, the final round's build, never recorded here until then.** It was the dev
   debug build of `main-v5` at `c8ac1d0`, #154's squash merge, sha256
   `bcbca22513d905287ad8abd4ca342ce9f3da3c633c5d9dd7d34bbfa9b3436ea2`, installed at 11:54:18 on
   2026-11-30 for the final round of `docs/manual-plan-5.7.0.md`. Its commit is on `main-v5`, so it

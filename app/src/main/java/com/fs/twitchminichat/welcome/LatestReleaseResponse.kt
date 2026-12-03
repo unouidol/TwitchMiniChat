@@ -6,7 +6,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Turns GitHub's answer about the latest release into a tag, or into nothing.
+ * Turns GitHub's answer about the latest release into a tag and its notes, or into nothing.
  *
  * Kept apart from the connection so that every way the answer can be wrong is tested
  * without a network. Each of them gives `null`, and the caller does nothing with `null`:
@@ -44,7 +44,7 @@ object LatestReleaseResponse {
     }
 
     /**
-     * The tag of the latest published release, or `null` when the answer does not name one.
+     * The latest published release, or `null` when the answer does not name one.
      *
      * The answer counts only when:
      * - the status is 200. A 403 from the rate limit, a 404 or a server error are all
@@ -53,8 +53,12 @@ object LatestReleaseResponse {
      * - it is neither a draft nor a pre-release. The endpoint excludes both, and this
      *   checks it again;
      * - its `tag_name` parses as a release version ([ReleaseVersion.parseTag]).
+     *
+     * The release notes come from the same answer's `body`, which was already downloaded
+     * and is now read too: no request is added. They are `null` when absent or not a string,
+     * and that never fails the tag.
      */
-    fun latestTag(statusCode: Int, body: String?): String? {
+    fun latestRelease(statusCode: Int, body: String?): FetchedRelease? {
         if (statusCode != 200 || body == null) return null
 
         val json = try {
@@ -68,6 +72,16 @@ object LatestReleaseResponse {
         }
 
         val tag = json.opt("tag_name") as? String ?: return null
-        return tag.takeIf { ReleaseVersion.parseTag(it) != null }
+        if (ReleaseVersion.parseTag(tag) == null) return null
+        return FetchedRelease(tag = tag, notes = json.opt("body") as? String)
     }
 }
+
+/**
+ * What a successful check read: the tag, and the release notes as GitHub returned them,
+ * still raw. [WelcomePolicy.storableRelease] decides what of it is kept.
+ */
+data class FetchedRelease(
+    val tag: String,
+    val notes: String?
+)

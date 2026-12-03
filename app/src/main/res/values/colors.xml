@@ -5,4 +5,14 @@
     <color name="quick_catch_normal_row_bg">#00000000</color>
     <color name="tmc_on_surface_strong">#111111</color>
     <color name="tmc_on_surface_muted">#222222</color>
+    <!--
+        The update dot on Safety & Privacy, the same in the light and the dark theme. No amber
+        reaches the 3:1 non-text contrast of the Web Content Accessibility Guidelines (WCAG) on
+        both the dark theme's light purple button and the light theme's white bar, so the amber
+        fill has a black ring: on each background one of the two reaches it. Ratios, WCAG 2:
+        dark button #BA86FC, ring 7.90; dark bar #121212, fill 11.49; light button #6200EE,
+        fill 4.68; light bar #FFFFFF, ring 21.00. Fill against ring: 12.88.
+    -->
+    <color name="update_dot_fill">#FFC107</color>
+    <color name="update_dot_ring">#000000</color>
 </resources>

@@ -140,10 +140,13 @@ class WelcomePolicyTest {
     // from what is stored, exactly as if no check had been made.
     @Test
     fun aFailedCheck_storesNothing_soTheStoredStateDecides() {
-        assertNull(WelcomePolicy.storableTag(null))
-        assertNull(WelcomePolicy.storableTag("v5.6.1-rc1"))
-        assertNull(WelcomePolicy.storableTag("garbage"))
-        assertEquals("v5.6.1", WelcomePolicy.storableTag("v5.6.1"))
+        assertNull(WelcomePolicy.storableRelease(null))
+        assertNull(WelcomePolicy.storableRelease(FetchedRelease("v5.6.1-rc1", null)))
+        assertNull(WelcomePolicy.storableRelease(FetchedRelease("garbage", null)))
+        assertEquals(
+            StoredRelease("v5.6.1", null),
+            WelcomePolicy.storableRelease(FetchedRelease("v5.6.1", null))
+        )
     }
 
     // Decision 6: dev builds never show the notice.
@@ -235,10 +238,10 @@ class WelcomePolicyTest {
     fun check_isDueWhenNeverMade_andAtMostOnceADay() {
         val now = 1_800_000_000_000L
         val day = WelcomePolicy.CHECK_INTERVAL_MS
-        assertTrue(WelcomePolicy.isCheckDue(true, null, now))
-        assertFalse(WelcomePolicy.isCheckDue(true, now, now))
-        assertFalse(WelcomePolicy.isCheckDue(true, now - day + 1, now))
-        assertTrue(WelcomePolicy.isCheckDue(true, now - day, now))
+        assertTrue(WelcomePolicy.isCheckDue(true, true, null, now))
+        assertFalse(WelcomePolicy.isCheckDue(true, true, now, now))
+        assertFalse(WelcomePolicy.isCheckDue(true, true, now - day + 1, now))
+        assertTrue(WelcomePolicy.isCheckDue(true, true, now - day, now))
         assertEquals(24L * 60 * 60 * 1000, day)
     }
 
@@ -246,12 +249,12 @@ class WelcomePolicyTest {
     @Test
     fun check_isDueWhenTheLastOneIsInTheFuture() {
         val now = 1_800_000_000_000L
-        assertTrue(WelcomePolicy.isCheckDue(true, now + 1, now))
+        assertTrue(WelcomePolicy.isCheckDue(true, true, now + 1, now))
     }
 
     @Test
     fun check_isNeverDueInDev() {
-        assertFalse(WelcomePolicy.isCheckDue(false, null, 1_800_000_000_000L))
-        assertFalse(WelcomePolicy.isCheckDue(false, 0L, 1_800_000_000_000L))
+        assertFalse(WelcomePolicy.isCheckDue(false, true, null, 1_800_000_000_000L))
+        assertFalse(WelcomePolicy.isCheckDue(false, true, 0L, 1_800_000_000_000L))
     }
 }
