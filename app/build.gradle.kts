@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuildConfigField
 import java.util.Properties
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
@@ -160,7 +162,9 @@ android {
 
             /*
              * Never: the published APK is the stable package, which installs beside this
-             * one instead of updating it. No notice is shown and no check is made.
+             * one instead of updating it. No notice is shown and no check is made. Only
+             * devDebug shows a notice, from a fake release its test hook sets
+             * (UPDATE_NOTICE_TEST_HOOK, below); it still never checks.
              */
             buildConfigField("boolean", "UPDATE_NOTICE_ENABLED", "false")
         }
@@ -318,5 +322,117 @@ androidComponents {
             runtimeClasspath.set(variant.runtimeConfiguration.incoming.resolutionResult.rootComponent)
         }
         variant.lifecycleTasks.registerPreBuild(check)
+    }
+}
+
+/**
+ * The one variant that carries the update notice's test hook: a receiver, declared in
+ * `src/devDebug/AndroidManifest.xml`, that sets a fake latest release from adb, and
+ * `BuildConfig.UPDATE_NOTICE_TEST_HOOK`, which lets that variant show the dot.
+ */
+val updateNoticeTestHookVariant = "devDebug"
+
+/** The receiver's class, as the merged manifest names it. */
+val updateNoticeTestReceiver = "com.fs.twitchminichat.welcome.DebugUpdateNoticeReceiver"
+
+/**
+ * Fails when a variant's merged manifest or BuildConfig carries the update notice's test
+ * hook and the variant is not [updateNoticeTestHookVariant], or when that variant lacks it.
+ *
+ * The second half keeps the check honest: a receiver renamed or moved would otherwise make
+ * every variant pass by declaring nothing. The task has no outputs, so it is never
+ * up-to-date and runs whenever it is asked for: before every assemble of its variant, and
+ * for all four variants through `checkUpdateNoticeTestHook`, which continuous integration
+ * runs.
+ */
+abstract class CheckUpdateNoticeTestHook : DefaultTask() {
+    /** The variant checked, named in the message. */
+    @get:Input
+    abstract val variantName: Property<String>
+
+    /** Whether this variant is the one that must carry the hook. */
+    @get:Input
+    abstract val expectsHook: Property<Boolean>
+
+    /** The value the variant's BuildConfig gives UPDATE_NOTICE_TEST_HOOK. */
+    @get:Input
+    abstract val buildConfigHook: Property<Boolean>
+
+    /** The receiver's class name. */
+    @get:Input
+    abstract val receiverName: Property<String>
+
+    /** The variant's merged manifest, the one its APK packs. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val manifest = mergedManifest.get().asFile.readText()
+        val receiver = receiverName.get()
+        val declared = manifest.contains(receiver)
+        val hook = buildConfigHook.get()
+        val variant = variantName.get()
+
+        if (expectsHook.get()) {
+            val guarded = Regex(
+                """<receiver[^>]*${Regex.escape(receiver)}[^>]*>""",
+                RegexOption.DOT_MATCHES_ALL
+            ).find(manifest)?.value?.contains("android.permission.DUMP") == true
+            if (!declared || !guarded || !hook) {
+                throw GradleException(
+                    "$variant must carry the update notice test hook: receiver declared=$declared, " +
+                        "guarded by android.permission.DUMP=$guarded, BuildConfig.UPDATE_NOTICE_TEST_HOOK=$hook."
+                )
+            }
+        } else if (declared || hook) {
+            throw GradleException(
+                "$variant must not carry the update notice test hook: receiver declared=$declared, " +
+                    "BuildConfig.UPDATE_NOTICE_TEST_HOOK=$hook. It belongs to devDebug only."
+            )
+        }
+        logger.lifecycle(
+            "Update notice test hook on $variant: receiver declared=$declared, " +
+                "BuildConfig.UPDATE_NOTICE_TEST_HOOK=$hook, as expected."
+        )
+    }
+}
+
+val checkUpdateNoticeTestHook = tasks.register("checkUpdateNoticeTestHook") {
+    group = "verification"
+    description = "Checks that only $updateNoticeTestHookVariant carries the update notice test hook."
+}
+
+androidComponents {
+    onVariants { variant ->
+        val isHookVariant = variant.name == updateNoticeTestHookVariant
+        variant.buildConfigFields?.put(
+            "UPDATE_NOTICE_TEST_HOOK",
+            BuildConfigField(
+                "boolean",
+                isHookVariant,
+                "Whether this build lets adb set a fake latest release. devDebug only."
+            )
+        )
+
+        val capitalized = variant.name.replaceFirstChar { it.uppercase() }
+        val check = tasks.register<CheckUpdateNoticeTestHook>("check${capitalized}UpdateNoticeTestHook") {
+            group = "verification"
+            description = "Fails when ${variant.name} carries the update notice test hook wrongly."
+            variantName.set(variant.name)
+            // Read independently of isHookVariant, so a change to either is caught.
+            expectsHook.set(variant.flavorName == "dev" && variant.buildType == "debug")
+            buildConfigHook.set(
+                variant.buildConfigFields!!.getting("UPDATE_NOTICE_TEST_HOOK")
+                    .map { it.value as Boolean }
+            )
+            receiverName.set(updateNoticeTestReceiver)
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+        }
+        checkUpdateNoticeTestHook.configure { dependsOn(check) }
+        tasks.configureEach {
+            if (name == "assemble$capitalized") dependsOn(check)
+        }
     }
 }

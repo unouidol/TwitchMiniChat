@@ -101,3 +101,12 @@ jobs:
           :app:assembleStableDebug
           :app:assembleDevDebug
           --stacktrace
+
+      # The update notice's adb test hook must exist in devDebug only. This reads the merged
+      # manifest and BuildConfig of all four variants, the two release ones included, which
+      # nothing else here builds.
+      - name: Check the update notice test hook is devDebug only
+        run: >-
+          ./gradlew
+          :app:checkUpdateNoticeTestHook
+          --stacktrace

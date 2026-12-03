@@ -20,10 +20,14 @@ object WelcomeCoordinator {
 
     /**
      * Whether this build shows what a check found: the start page's notice, the menu page's
-     * notice, and the dot on Safety & Privacy. Stable only, like the check.
+     * notice, and the dot on Safety & Privacy.
+     *
+     * Stable shows it. Dev never does, except the `devDebug` variant, whose test hook sets
+     * a fake release from adb so the dot can be tested on a phone. Neither dev variant ever
+     * checks: [startCheckIfDue] reads [BuildConfig.UPDATE_NOTICE_ENABLED] alone.
      */
     private val showsUpdateNotice: Boolean
-        get() = BuildConfig.UPDATE_NOTICE_ENABLED
+        get() = BuildConfig.UPDATE_NOTICE_ENABLED || BuildConfig.UPDATE_NOTICE_TEST_HOOK
 
     /**
      * The welcome decision of one start, run once the terms are accepted.
@@ -125,6 +129,9 @@ object WelcomeCoordinator {
     /**
      * Stores what a check found, if anything is storable. The dot and the update window
      * follow by themselves: they listen to the preference file.
+     *
+     * Also the entry point of the `devDebug` test hook, so that a fake release goes through
+     * the same reduction to plain text and the same write as a real one.
      *
      * @return what was stored, or `null` when nothing was.
      */
