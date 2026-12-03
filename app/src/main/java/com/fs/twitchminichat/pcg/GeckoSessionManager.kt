@@ -7,9 +7,12 @@ import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
+import com.fs.twitchminichat.AndroidOwedWorkLog
+import com.fs.twitchminichat.BackendSessionStore
 import com.fs.twitchminichat.CrashReporting
 import com.fs.twitchminichat.DiagnosticError
 import com.fs.twitchminichat.FcmRegistrationUploader
+import com.fs.twitchminichat.HttpBackendJsonTransport
 import com.fs.twitchminichat.InventoryBallItem
 import com.fs.twitchminichat.InventoryBallStore
 import com.fs.twitchminichat.MainDexCategory
@@ -18,6 +21,9 @@ import com.fs.twitchminichat.PcgAltDexAlertSync
 import com.fs.twitchminichat.PcgAltDexAlertUpload
 import com.fs.twitchminichat.PcgAltDexForm
 import com.fs.twitchminichat.PcgAltDexSnapshotStore
+import com.fs.twitchminichat.PcgDexCategoriesUpload
+import com.fs.twitchminichat.PcgDexCategoriesUploadResult
+import com.fs.twitchminichat.PcgDexCategoriesUploader
 import com.fs.twitchminichat.PcgPokedexCategorySnapshotStore
 import com.fs.twitchminichat.PcgPokedexSnapshotStore
 import com.fs.twitchminichat.PcgProfileAlertSelectionStore
@@ -958,6 +964,7 @@ object GeckoSessionManager {
                     saveManualCategoryReading(
                         appContext = appContext,
                         profileId = reads.profileId,
+                        profileLabel = reads.profileLabel,
                         decision = decision,
                         requestedAtMs = pending.requestedAtMs
                     )
@@ -997,19 +1004,24 @@ object GeckoSessionManager {
 
     /**
      * Stores one accepted reading 2 for [profileId] on this phone, replacing only the
-     * categories it read ([PcgPokedexCategorySnapshotStore]). Store 1, the Spawnable reading,
-     * is not written.
+     * categories it read ([PcgPokedexCategorySnapshotStore]), then sends it once to
+     * `/upload_dex_categories` ([PcgDexCategoriesUploader]) and shows one message with the
+     * result. Store 1, the Spawnable reading, is not written, and `/upload_dex_list` is not
+     * called. A failed upload is reported, never retried or queued.
      */
     private fun saveManualCategoryReading(
         appContext: Context,
         profileId: String,
+        profileLabel: String,
         decision: PcgMainDexCategoryGateDecision.Accept,
         requestedAtMs: Long
     ) {
+        val readAtMs = System.currentTimeMillis()
         val stored = PcgPokedexCategorySnapshotStore.saveReading(
             context = appContext,
             profileId = profileId,
-            missingByCategory = decision.missingByCategory
+            missingByCategory = decision.missingByCategory,
+            readAtMs = readAtMs
         )
 
         if (stored == null) {
@@ -1040,16 +1052,36 @@ object GeckoSessionManager {
             }
         )
 
-        showManualUpdateResultTextToastOnMain(
-            appContext = appContext,
-            requestedAtMs = requestedAtMs,
-            text = appContext.getString(
-                R.string.pcg_pokedex_categories_updated,
-                categoriesLabel,
-                decision.missingCount
-            ),
-            debugLabel = "pokedex_categories_accepted"
+        val upload = PcgDexCategoriesUpload(
+            profileId = profileId,
+            profileLabel = profileLabel,
+            readAtMs = readAtMs,
+            missingByCategory = read
         )
+        val uploader = PcgDexCategoriesUploader(
+            urlString = appContext.getString(R.string.dex_categories_upload_url),
+            sessions = BackendSessionStore(appContext),
+            transport = HttpBackendJsonTransport,
+            log = AndroidOwedWorkLog("FCM_REGISTER")
+        )
+        thread(start = true, name = "dex-categories-upload") {
+            val result = uploader.send(upload)
+            val messageRes = if (result == PcgDexCategoriesUploadResult.Stored) {
+                R.string.pcg_pokedex_categories_updated_and_sent
+            } else {
+                R.string.pcg_pokedex_categories_upload_failed
+            }
+            showManualUpdateResultTextToastOnMain(
+                appContext = appContext,
+                requestedAtMs = requestedAtMs,
+                text = appContext.getString(messageRes, categoriesLabel, decision.missingCount),
+                debugLabel = when (result) {
+                    PcgDexCategoriesUploadResult.Stored -> "pokedex_categories_upload_stored"
+                    PcgDexCategoriesUploadResult.Failed -> "pokedex_categories_upload_failed"
+                    PcgDexCategoriesUploadResult.NotSent -> "pokedex_categories_upload_not_sent"
+                }
+            )
+        }
     }
 
     /**

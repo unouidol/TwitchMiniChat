@@ -81,7 +81,8 @@ class RegistrationAppVersionTest {
                     "Android reports them, and the version of TMC installed on it."
             )
         )
-        assertTrue(privacy.contains("Last updated: 2026-11-30"))
+        // Dated 2026-11-30 by this change, then 2026-12-03 by reading 2's disclosure (D5).
+        assertTrue(privacy.contains("Last updated: 2026-12-03"))
     }
 
     private val uploader: String by lazy {

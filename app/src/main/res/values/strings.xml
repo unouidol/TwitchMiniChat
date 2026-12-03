@@ -259,7 +259,8 @@
     <string name="pcg_pokedex_category_starters">Starters</string>
     <string name="pcg_pokedex_category_legendaries">Legendaries</string>
     <string name="pcg_pokedex_category_both">Starters and Legendaries</string>
-    <string name="pcg_pokedex_categories_updated">Pokédex saved on this phone: %1$s. Missing: %2$d.</string>
+    <string name="pcg_pokedex_categories_updated_and_sent">Pokédex saved and sent for alerts: %1$s. Missing: %2$d.</string>
+    <string name="pcg_pokedex_categories_upload_failed">Pokédex saved on this phone: %1$s. Missing: %2$d. It could not be sent for alerts. Press Update Pokédex again later.</string>
     <string name="pcg_pokedex_categories_not_main_dex">Switch the Pokédex to Main Dex, then press Update Pokédex.</string>
     <string name="pcg_pokedex_categories_obtained_on">Turn off the Obtained filter, then press Update Pokédex.</string>
     <string name="pcg_pokedex_categories_search_active">Clear the Pokédex search box, then press Update Pokédex.</string>

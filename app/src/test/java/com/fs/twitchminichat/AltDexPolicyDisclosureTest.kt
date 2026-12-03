@@ -92,8 +92,9 @@ class AltDexPolicyDisclosureTest {
      * A2 changed the two pages together, on 2026-11-26, and this test then required one date for
      * both. On 2026-11-30 the privacy policy alone changed again, to name the app version a
      * registration carries, so its date moved and the deletion page's did not: a date says when
-     * that page's text last changed. The two copies of one page, bundled and published, still
-     * carry one date (`AGENTS.md`).
+     * that page's text last changed. On 2026-12-03 it changed once more, to name the Starters and
+     * Legendaries that Update Pokédex sends (D5). The two copies of one page, bundled and
+     * published, still carry one date (`AGENTS.md`).
      */
     @Test
     fun eachChangedPageCarriesTheDateOfItsOwnLastChange() {
@@ -101,7 +102,7 @@ class AltDexPolicyDisclosureTest {
         val privacy = date.find(policy("privacy.html"))?.groupValues?.get(1)
         val deletion = date.find(policy("data_deletion.html"))?.groupValues?.get(1)
 
-        assertEquals("2026-11-30", privacy)
+        assertEquals("2026-12-03", privacy)
         assertEquals("2026-11-26", deletion)
     }
 
