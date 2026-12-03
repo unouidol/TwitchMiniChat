@@ -45,12 +45,33 @@
         android:layout_weight="1"
         android:layout_marginTop="8dp" />
 
-    <Button
-        android:id="@+id/btnSafetyPrivacy"
+    <!--
+        The update dot sits at the button's end. Its elevation keeps it above the button's,
+        which rises while pressed. It is not focusable and says nothing itself: the button's
+        description names the update.
+    -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/safety_and_privacy" />
+        android:layout_marginTop="12dp">
+
+        <Button
+            android:id="@+id/btnSafetyPrivacy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/safety_and_privacy" />
+
+        <View
+            android:id="@+id/dotSafetyPrivacyUpdate"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/update_dot"
+            android:elevation="12dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <Button
         android:id="@+id/btnPrivacyPolicy"

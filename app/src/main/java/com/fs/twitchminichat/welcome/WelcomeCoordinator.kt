@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import com.fs.twitchminichat.BuildConfig
+import com.fs.twitchminichat.SafetyPrivacyActivity
 import com.fs.twitchminichat.TermsPrefs
 import kotlin.concurrent.thread
 
@@ -19,7 +20,7 @@ object WelcomeCoordinator {
 
     /**
      * Whether this build shows what a check found: the start page's notice, the menu page's
-     * notice. Stable only, like the check.
+     * notice, and the dot on Safety & Privacy. Stable only, like the check.
      */
     private val showsUpdateNotice: Boolean
         get() = BuildConfig.UPDATE_NOTICE_ENABLED
@@ -29,7 +30,8 @@ object WelcomeCoordinator {
      *
      * The order matters:
      * 1. **Decide from what is stored.** A check started now can only affect a later start,
-     *    so an answer arriving mid-session never raises the page.
+     *    so an answer arriving mid-session never raises the page. It may raise the dot,
+     *    which interrupts nothing.
      * 2. **Record before showing.** The page counts as seen once it is shown.
      *
      * The version check is not started here. The main screen claims it from its
@@ -62,6 +64,26 @@ object WelcomeCoordinator {
             updateNoticeEnabled = showsUpdateNotice
         )
         WelcomeDialogFragment.show(activity.supportFragmentManager, page)
+    }
+
+    /** The dot on Safety & Privacy as the stored state has it now, or `null` for none. */
+    fun currentUpdateDot(context: Context): UpdateDot? = WelcomePolicy.updateDot(
+        state = WelcomePrefs(context).read(),
+        installedVersionName = BuildConfig.VERSION_NAME,
+        updateNoticeEnabled = showsUpdateNotice
+    )
+
+    /**
+     * A tap on Safety & Privacy: the update window while the dot is shown, Safety & Privacy
+     * otherwise. The window offers Safety & Privacy itself, so it stays one tap further.
+     */
+    fun onSafetyPrivacyTapped(activity: FragmentActivity) {
+        val dot = currentUpdateDot(activity)
+        if (dot == null) {
+            SafetyPrivacyActivity.start(activity)
+        } else {
+            UpdateAvailableDialogFragment.show(activity.supportFragmentManager, dot)
+        }
     }
 
     /**
@@ -101,7 +123,8 @@ object WelcomeCoordinator {
     }
 
     /**
-     * Stores what a check found, if anything is storable.
+     * Stores what a check found, if anything is storable. The dot and the update window
+     * follow by themselves: they listen to the preference file.
      *
      * @return what was stored, or `null` when nothing was.
      */

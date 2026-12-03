@@ -85,6 +85,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fs.twitchminichat.ui.input.ChatMessageInputView
 import com.fs.twitchminichat.ui.insets.SystemBarsInsetHelper
+import com.fs.twitchminichat.welcome.UpdateDotBinder
+import com.fs.twitchminichat.welcome.WelcomeCoordinator
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlin.coroutines.resume
 
@@ -265,6 +267,9 @@ class ChatFragment : Fragment(R.layout.fragment_chat), CatchPresetSettingsBottom
     private lateinit var backendHistoryClient: BackendHistoryClient
     private lateinit var btnRefreshChat: ImageButton
     private lateinit var btnSafetyPrivacy: ImageButton
+
+    /** The update dot on [btnSafetyPrivacy]; listens only while the page is started. */
+    private var updateDotBinder: UpdateDotBinder? = null
 
     private lateinit var geckoStreamView: GeckoView
     private lateinit var btnToggleStream: Button
@@ -1525,6 +1530,11 @@ class ChatFragment : Fragment(R.layout.fragment_chat), CatchPresetSettingsBottom
         btnRefreshChat = view.findViewById(R.id.btnRefreshChat)
         btnTogglePush = view.findViewById(R.id.btnTogglePush)
         btnSafetyPrivacy = view.findViewById(R.id.btnSafetyPrivacy)
+        updateDotBinder = UpdateDotBinder(
+            anchor = btnSafetyPrivacy,
+            dot = view.findViewById(R.id.dotSafetyPrivacyUpdate),
+            baseDescription = getString(R.string.safety_privacy)
+        )
         editChannel = view.findViewById(R.id.editChannel)
         btnJumpToBottom = view.findViewById(R.id.btnJumpToBottom)
         geckoStreamView = view.findViewById(R.id.geckoStreamView)
@@ -1843,7 +1853,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), CatchPresetSettingsBottom
 
 
         btnSafetyPrivacy.setOnClickListener {
-            SafetyPrivacyActivity.start(requireContext())
+            WelcomeCoordinator.onSafetyPrivacyTapped(requireActivity())
         }
 
         btnJumpToBottom.setOnClickListener {
@@ -1960,6 +1970,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), CatchPresetSettingsBottom
     }
 
     override fun onDestroyView() {
+        updateDotBinder = null
         clearPendingOutgoingState()
         reconnectController.cancelPendingRetry()
         clearComposerFocusRestoreCallbacks()
@@ -1989,6 +2000,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), CatchPresetSettingsBottom
 
     override fun onStart() {
         super.onStart()
+        updateDotBinder?.start()
 
         /*
          * Started, and current only if the pager's owner says so: a neighbour page is
@@ -2065,6 +2077,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat), CatchPresetSettingsBottom
 
     override fun onStop() {
         super.onStop()
+        updateDotBinder?.stop()
 
         /* The app went to the background, or something covers it: nothing runs. */
         (activity as? CurrentChatPageSource)?.removeCurrentChatPageListener(currentChatPageListener)
