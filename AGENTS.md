@@ -289,6 +289,25 @@ download buttons silently, with no error anywhere in this repository.
     published body for both markers.
   - **Where it lives:** the markers go in `docs/release-notes-X.Y.Z.md` like the rest of the
     body, which is published as the release body.
+- Do not announce a release with a Firebase Cloud Messaging push (Federico's ruling,
+  2026-12-03, after a read-only analysis of the code at `v5.5.0` to `v5.7.0` and of
+  `tmc-backend` at `f282a8a`; no message was sent).
+  - **What the installed apps would do with it:** every version from 5.5.0 to 5.7.0 handles a
+    message without a `pokemon` field as a spawn alert. `MyFirebaseMessagingService` drops only
+    expired spawns (from 5.5.1) and reminders the user turned off. So a data-only message would
+    show on a PCG alert channel, with the spawn sound where the user chose one,
+    `PRIORITY_MAX` and `CATEGORY_ALARM`, and its tap opens the app with no account. A
+    notification payload sent while the app is in the background would land instead on
+    Firebase's fallback channel, because the manifest names no
+    `default_notification_channel_id`. No push filter or throttle exists in the app.
+  - **What the backend would send:** only data-only messages, to every registered device
+    token: every device that registered, dev builds included, since both flavors register at
+    the same URL, and whether or not it has alerts on. A one-off send would need a script on the
+    server. Its count is the Control Center's "dispositivi registrati".
+  - **Why not:** it would read as a false spawn alarm, also to users with every alert off. The
+    privacy policy describes pushes as "optional push alerts". On 5.6.x and 5.7.0 the tap would
+    still not show the update notice before the next start. From 5.7.1 on, the update dot
+    reaches users who open the app.
 
 Release procedure:
 
