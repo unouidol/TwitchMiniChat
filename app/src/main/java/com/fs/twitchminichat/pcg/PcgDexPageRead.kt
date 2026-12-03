@@ -8,10 +8,11 @@ import org.json.JSONObject
  * One read of the PCG Pokédex page by `pcg_dex_reader.js`, as the page showed it.
  *
  * The script reads and reports; it decides nothing. Android checks every value here before
- * any reading built from it is accepted ([PcgAltDexReadingGate]).
+ * any reading built from it is accepted ([PcgAltDexReadingGate], [PcgMainDexCategoryReadingGate]).
  *
  * @property entries each entry in page order, or null when the script did not list them: it
- * lists them only while the alt dex's label is shown active.
+ * lists them only while the alt dex's label is shown active, or while the main dex is shown with
+ * "Spawnable" off and "Starters" or "Legendaries" on.
  * @property readAtPageMs the page's clock when the read was taken, which spaces two reads.
  * @property receivedAtMs Android's elapsed-realtime clock when the read arrived, which says
  * whether it is still the page's current state.

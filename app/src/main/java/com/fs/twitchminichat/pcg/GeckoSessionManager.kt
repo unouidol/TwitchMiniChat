@@ -12,13 +12,16 @@ import com.fs.twitchminichat.DiagnosticError
 import com.fs.twitchminichat.FcmRegistrationUploader
 import com.fs.twitchminichat.InventoryBallItem
 import com.fs.twitchminichat.InventoryBallStore
+import com.fs.twitchminichat.MainDexCategory
 import com.fs.twitchminichat.PcgAltDexAfterReadingDecision
 import com.fs.twitchminichat.PcgAltDexAlertSync
 import com.fs.twitchminichat.PcgAltDexAlertUpload
 import com.fs.twitchminichat.PcgAltDexForm
 import com.fs.twitchminichat.PcgAltDexSnapshotStore
+import com.fs.twitchminichat.PcgPokedexCategorySnapshotStore
 import com.fs.twitchminichat.PcgPokedexSnapshotStore
 import com.fs.twitchminichat.PcgProfileAlertSelectionStore
+import com.fs.twitchminichat.PokemonTypeDex
 import com.fs.twitchminichat.R
 import org.json.JSONArray
 import org.json.JSONObject
@@ -84,6 +87,14 @@ object GeckoSessionManager {
     /** One "Update Alt Dex" tap per session, waiting at most its window for the page. */
     private val pendingManualAltDexRequests =
         ConcurrentHashMap<String, PendingAltDexRequest>()
+
+    /**
+     * One "Update Pokédex" tap per session taking reading 2, Starters and/or Legendaries,
+     * waiting at most its window for the page. Kept apart from [pendingManualPokedexRequests],
+     * so that content.js's states, which reject a Spawnable reading on this page, never end it.
+     */
+    private val pendingManualCategoryRequests =
+        ConcurrentHashMap<String, PendingCategoryRequest>()
 
     /**
      * How long a manual PCG update request waits for a fresh probe snapshot before
@@ -258,6 +269,17 @@ object GeckoSessionManager {
     )
 
     /**
+     * One "Update Pokédex" tap on Starters and/or Legendaries still waiting for the page.
+     *
+     * @property lastWaitReason what the latest check was waiting on, reported if the tap's
+     * window ends first.
+     */
+    private data class PendingCategoryRequest(
+        val requestedAtMs: Long,
+        val lastWaitReason: PcgMainDexCategoryRejection
+    )
+
+    /**
      * Last known PCG tab state reported by the WebExtension.
      *
      * activeTab is preferred over raw DOM visibility because PCG can keep inactive
@@ -342,6 +364,14 @@ object GeckoSessionManager {
                                         activeNonSpawnableFilters.isNotEmpty()
                                 )
             }
+
+        /** This state as [PcgManualPokedexRouting] reads it. */
+        val routingView: PcgContentPokedexView
+            get() = PcgContentPokedexView(
+                onPokedexTab = onPokedexTab,
+                validForMissingDexUpload = validForMissingDexUpload,
+                needsSpawnableOnlyHint = needsSpawnableOnlyHint
+            )
 
         companion object {
             /**
@@ -820,6 +850,206 @@ object GeckoSessionManager {
             appContext = appContext,
             sessionKey = sessionKey
         )
+
+        completeOrRejectPendingManualCategoryReading(
+            appContext = appContext,
+            sessionKey = sessionKey
+        )
+    }
+
+    /**
+     * Starts reading 2 for one "Update Pokédex" tap made at [requestedAtMs]: it waits at most
+     * [MANUAL_PCG_UPDATE_TIMEOUT_MS] for the page, then is accepted or refused once.
+     */
+    private fun armManualCategoryReading(
+        appContext: Context,
+        sessionKey: String,
+        requestedAtMs: Long
+    ) {
+        pendingManualCategoryRequests[sessionKey] = PendingCategoryRequest(
+            requestedAtMs = requestedAtMs,
+            lastWaitReason = PcgMainDexCategoryRejection.NO_READ
+        )
+
+        Log.d(
+            "PCG_PROBE",
+            "manual pokedex categories reading armed timeoutMs=$MANUAL_PCG_UPDATE_TIMEOUT_MS"
+        )
+
+        mainHandler.postDelayed({
+            val pending = pendingManualCategoryRequests[sessionKey]
+                ?.takeIf { it.requestedAtMs == requestedAtMs }
+                ?: return@postDelayed
+
+            if (pendingManualCategoryRequests.remove(sessionKey, pending)) {
+                Log.d(
+                    "PCG_PROBE",
+                    "manual pokedex categories reading timed out " +
+                            "reason=${pending.lastWaitReason.name} " +
+                            "timeoutMs=$MANUAL_PCG_UPDATE_TIMEOUT_MS"
+                )
+
+                showManualUpdateResultToastOnMain(
+                    appContext = appContext,
+                    requestedAtMs = requestedAtMs,
+                    messageRes = pending.lastWaitReason.messageRes,
+                    debugLabel = "pokedex_categories_timeout"
+                )
+            }
+        }, MANUAL_PCG_UPDATE_TIMEOUT_MS)
+
+        completeOrRejectPendingManualCategoryReading(
+            appContext = appContext,
+            sessionKey = sessionKey
+        )
+    }
+
+    /**
+     * Checks a waiting reading-2 tap against the latest page reads
+     * ([PcgMainDexCategoryReadingGate]).
+     *
+     * It accepts at most one reading per tap, and the tap ends when it is accepted or
+     * refused. It never changes the page, sends anything to PCG or chat, or retries a tap.
+     */
+    private fun completeOrRejectPendingManualCategoryReading(
+        appContext: Context,
+        sessionKey: String
+    ) {
+        val pending = pendingManualCategoryRequests[sessionKey] ?: return
+
+        val tabState = getFreshPcgTabState(sessionKey = sessionKey)
+        if (tabState != null && tabState.hasKnownActiveTab && !tabState.isPokedexConfirmedActive) {
+            if (pendingManualCategoryRequests.remove(sessionKey, pending)) {
+                Log.d(
+                    "PCG_PROBE",
+                    "manual pokedex categories rejected " +
+                            "reason=${PcgMainDexCategoryRejection.WRONG_TAB.name}"
+                )
+                showManualUpdateResultToastOnMain(
+                    appContext = appContext,
+                    requestedAtMs = pending.requestedAtMs,
+                    messageRes = PcgMainDexCategoryRejection.WRONG_TAB.messageRes,
+                    debugLabel = "pokedex_categories_wrong_tab_from_tab_state"
+                )
+            }
+            return
+        }
+
+        if (tabState?.isPokedexConfirmedActive != true) {
+            // The tab is not known yet; the window keeps the tap alive until it is.
+            return
+        }
+
+        val reads = lastDexPageReads[sessionKey]
+        val speciesIndex = runCatching {
+            PokemonTypeDex.mainDexSpeciesIndex(appContext)
+        }.getOrNull()
+
+        when (
+            val decision = PcgMainDexCategoryReadingGate.evaluate(
+                latest = reads?.latest,
+                previous = reads?.previous,
+                nowMs = SystemClock.elapsedRealtime(),
+                speciesIndex = speciesIndex
+            )
+        ) {
+            is PcgMainDexCategoryGateDecision.Accept -> {
+                if (reads != null && pendingManualCategoryRequests.remove(sessionKey, pending)) {
+                    saveManualCategoryReading(
+                        appContext = appContext,
+                        profileId = reads.profileId,
+                        decision = decision,
+                        requestedAtMs = pending.requestedAtMs
+                    )
+                }
+            }
+
+            is PcgMainDexCategoryGateDecision.Reject -> {
+                if (pendingManualCategoryRequests.remove(sessionKey, pending)) {
+                    Log.d(
+                        "PCG_PROBE",
+                        "manual pokedex categories rejected reason=${decision.reason.name}"
+                    )
+                    showManualUpdateResultToastOnMain(
+                        appContext = appContext,
+                        requestedAtMs = pending.requestedAtMs,
+                        messageRes = decision.reason.messageRes,
+                        debugLabel = "pokedex_categories_${decision.reason.name.lowercase()}"
+                    )
+                }
+            }
+
+            is PcgMainDexCategoryGateDecision.Wait -> {
+                if (decision.reason != pending.lastWaitReason) {
+                    Log.d(
+                        "PCG_PROBE",
+                        "manual pokedex categories still pending reason=${decision.reason.name}"
+                    )
+                }
+                pendingManualCategoryRequests.replace(
+                    sessionKey,
+                    pending,
+                    pending.copy(lastWaitReason = decision.reason)
+                )
+            }
+        }
+    }
+
+    /**
+     * Stores one accepted reading 2 for [profileId] on this phone, replacing only the
+     * categories it read ([PcgPokedexCategorySnapshotStore]). Store 1, the Spawnable reading,
+     * is not written.
+     */
+    private fun saveManualCategoryReading(
+        appContext: Context,
+        profileId: String,
+        decision: PcgMainDexCategoryGateDecision.Accept,
+        requestedAtMs: Long
+    ) {
+        val stored = PcgPokedexCategorySnapshotStore.saveReading(
+            context = appContext,
+            profileId = profileId,
+            missingByCategory = decision.missingByCategory
+        )
+
+        if (stored == null) {
+            Log.w("PCG_PROBE", "manual pokedex categories reading not stored because the profile is blank")
+            showManualUpdateResultToastOnMain(
+                appContext = appContext,
+                requestedAtMs = requestedAtMs,
+                messageRes = PcgMainDexCategoryRejection.PAGE_UNREADABLE.messageRes,
+                debugLabel = "pokedex_categories_no_profile"
+            )
+            return
+        }
+
+        val read = decision.missingByCategory
+        Log.d(
+            "PCG_PROBE",
+            "manual pokedex categories reading accepted " +
+                    "starters=${read[MainDexCategory.STARTERS]?.size ?: "-"} " +
+                    "legendaries=${read[MainDexCategory.LEGENDARIES]?.size ?: "-"}"
+        )
+
+        val categoriesLabel = appContext.getString(
+            when {
+                MainDexCategory.STARTERS in read && MainDexCategory.LEGENDARIES in read ->
+                    R.string.pcg_pokedex_category_both
+                MainDexCategory.STARTERS in read -> R.string.pcg_pokedex_category_starters
+                else -> R.string.pcg_pokedex_category_legendaries
+            }
+        )
+
+        showManualUpdateResultTextToastOnMain(
+            appContext = appContext,
+            requestedAtMs = requestedAtMs,
+            text = appContext.getString(
+                R.string.pcg_pokedex_categories_updated,
+                categoriesLabel,
+                decision.missingCount
+            ),
+            debugLabel = "pokedex_categories_accepted"
+        )
     }
 
     /**
@@ -1075,6 +1305,26 @@ object GeckoSessionManager {
                         requestedAtMs = removedAtMs,
                         messageRes = R.string.pcg_pokedex_wrong_tab,
                         debugLabel = "pokedex_wrong_tab_from_state"
+                    )
+                }
+            }
+
+            PcgManualPokedexRouting.forWaitingTap(
+                contentState = state.routingView,
+                latestDexRead = lastDexPageReads[sessionKey]?.latest,
+                nowMs = SystemClock.elapsedRealtime()
+            ) == PcgManualPokedexRoute.CATEGORY_READING -> {
+                // Hand the same tap to reading 2 instead of refusing it (forWaitingTap).
+                val removedAtMs = pendingManualPokedexRequests.remove(sessionKey)
+                if (removedAtMs != null) {
+                    Log.d(
+                        "PCG_PROBE",
+                        "manual pokedex handed to the Starters/Legendaries reading"
+                    )
+                    armManualCategoryReading(
+                        appContext = appContext,
+                        sessionKey = sessionKey,
+                        requestedAtMs = removedAtMs
                     )
                 }
             }
@@ -2120,6 +2370,17 @@ object GeckoSessionManager {
         return true
     }
 
+    /**
+     * Takes one Pokédex reading for one user tap of "Update Pokédex".
+     *
+     * - **Reading 1**, the main dex with Spawnable alone: content.js's snapshot is stored and
+     *   uploaded, exactly as before.
+     * - **Reading 2**, the main dex with Spawnable off and Starters and/or Legendaries on: the
+     *   tap is checked against pcg_dex_reader.js's reads ([PcgMainDexCategoryReadingGate]) and,
+     *   once accepted, stored on this phone ([PcgPokedexCategorySnapshotStore]).
+     *
+     * One tap takes at most one reading, and never sends anything to chat or PCG.
+     */
     fun requestManualPokedexUpdate(
         context: Context,
         accountId: String
@@ -2171,6 +2432,21 @@ object GeckoSessionManager {
         val pokedexState = getFreshPcgPokedexState(
             sessionKey = sessionKey,
         )
+
+        // Reading 2 or today's path: decided by PcgManualPokedexRouting alone.
+        val route = PcgManualPokedexRouting.forTap(
+            contentState = pokedexState?.routingView,
+            latestDexRead = lastDexPageReads[sessionKey]?.latest,
+            nowMs = SystemClock.elapsedRealtime()
+        )
+        if (route == PcgManualPokedexRoute.CATEGORY_READING) {
+            armManualCategoryReading(
+                appContext = appContext,
+                sessionKey = sessionKey,
+                requestedAtMs = requestedAtMs
+            )
+            return true
+        }
 
         if (pokedexState != null) {
             when {
@@ -2456,6 +2732,7 @@ object GeckoSessionManager {
 
         lastDexPageReads.remove(sessionKey)
         pendingManualAltDexRequests.remove(sessionKey)
+        pendingManualCategoryRequests.remove(sessionKey)
 
         /*
          * recentManualPokedexUploadKeys is keyed as:

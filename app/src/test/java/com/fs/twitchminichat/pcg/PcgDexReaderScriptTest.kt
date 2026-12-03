@@ -42,8 +42,33 @@ class PcgDexReaderScriptTest {
     fun theManifestVersionIsRaised() {
         val version = manifest().getString("version")
 
-        assertNotEquals("1.2.1", version)
-        assertEquals("1.3.0", version)
+        assertNotEquals("1.3.0", version)
+        assertEquals("1.4.0", version)
+    }
+
+    /**
+     * In the main dex the reader sends entries only on reading 2's page: Spawnable off, and
+     * Starters or Legendaries on. Never the Spawnable list, which content.js reads.
+     */
+    @Test
+    fun mainDexEntriesAreSentOnlyOutsideSpawnable() {
+        val code = readerCodeWithoutComments()
+
+        assertTrue(
+            code.contains(
+                "const entriesIncluded = (altDexShown || mainDexOutsideSpawnable) && " +
+                    "entryElements.length <= MAX_ENTRIES;"
+            )
+        )
+        val outside = code.substringAfter("const mainDexOutsideSpawnable =").substringBefore(";")
+        listOf(
+            "!label.active",
+            "label.text.toLowerCase() === \"main dex\"",
+            "filterUnchecked(filters, \"spawnable\")",
+            "filterChecked(filters, \"starters\") || filterChecked(filters, \"legendaries\")"
+        ).forEach { condition ->
+            assertTrue(condition, outside.contains(condition))
+        }
     }
 
     @Test
