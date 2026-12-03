@@ -217,6 +217,30 @@ kotlin {
     }
 }
 
+/**
+ * Directories under `src/main` that unit tests read as files at run time, such as
+ * `UpdateDotLookTest` reading the dot's colours from `res`, the policy tests reading `assets`,
+ * and the source tests reading Kotlin files under `java`.
+ *
+ * Gradle reruns a test task only when one of its declared inputs changes. What a test opens
+ * itself is not one, so before these were declared, a change to a resource alone left
+ * `testDevDebugUnitTest` UP-TO-DATE: it ran nothing and passed. Seen on 2026-12-03 with
+ * #158's mutants of the dot's colours. `java` is declared too, because a change that leaves
+ * the bytecode as it was, such as the text of a comment, does the same for the source tests.
+ * Relative path sensitivity keeps the key independent of where the clone is.
+ */
+val unitTestReadDirectories = listOf("res", "assets", "java").map { name ->
+    name to layout.projectDirectory.dir("src/main/$name")
+}
+
+tasks.withType<Test>().configureEach {
+    unitTestReadDirectories.forEach { (name, directory) ->
+        inputs.dir(directory)
+            .withPropertyName("mainFilesReadByTests.$name")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
