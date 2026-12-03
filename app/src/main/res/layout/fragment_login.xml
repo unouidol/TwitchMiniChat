@@ -46,9 +46,10 @@
         android:layout_marginTop="8dp" />
 
     <!--
-        The update dot sits at the button's end. Its elevation keeps it above the button's,
-        which rises while pressed. It is not focusable and says nothing itself: the button's
-        description names the update.
+        The update dot sits at the button's end. Its elevation only keeps it drawn above the
+        button, whose own elevation rises while pressed: with none, the button would cover it.
+        Without an outline it casts no shadow. It is not focusable and says nothing itself: the
+        button's description names the update.
     -->
     <FrameLayout
         android:layout_width="match_parent"
@@ -63,12 +64,13 @@
 
         <View
             android:id="@+id/dotSafetyPrivacyUpdate"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
             android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="20dp"
+            android:layout_marginEnd="19dp"
             android:background="@drawable/update_dot"
             android:elevation="12dp"
+            android:outlineProvider="none"
             android:importantForAccessibility="no"
             android:visibility="gone" />
     </FrameLayout>
