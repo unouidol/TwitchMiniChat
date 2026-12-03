@@ -365,6 +365,14 @@ object GeckoSessionManager {
                                 )
             }
 
+        /** This state as [PcgManualPokedexRouting] reads it. */
+        val routingView: PcgContentPokedexView
+            get() = PcgContentPokedexView(
+                onPokedexTab = onPokedexTab,
+                validForMissingDexUpload = validForMissingDexUpload,
+                needsSpawnableOnlyHint = needsSpawnableOnlyHint
+            )
+
         companion object {
             /**
              * Parses the passive Pokédex state emitted by the content script.
@@ -849,12 +857,6 @@ object GeckoSessionManager {
         )
     }
 
-    /** Whether pcg_dex_reader.js's fresh read shows reading 2's page (Starters/Legendaries). */
-    private fun isFreshCategoryPage(sessionKey: String): Boolean {
-        val read = getFreshDexPageRead(sessionKey) ?: return false
-        return PcgMainDexCategoryReadingGate.isCategoryPage(read)
-    }
-
     /**
      * Starts reading 2 for one "Update Pokédex" tap made at [requestedAtMs]: it waits at most
      * [MANUAL_PCG_UPDATE_TIMEOUT_MS] for the page, then is accepted or refused once.
@@ -1307,12 +1309,12 @@ object GeckoSessionManager {
                 }
             }
 
-            state.needsSpawnableOnlyHint && isFreshCategoryPage(sessionKey) -> {
-                /*
-                 * The tap was armed before either script had reported, and the page is
-                 * reading 2's: Spawnable off, Starters or Legendaries on. Hand the same tap
-                 * to reading 2 instead of refusing it for not being Spawnable only.
-                 */
+            PcgManualPokedexRouting.forWaitingTap(
+                contentState = state.routingView,
+                latestDexRead = lastDexPageReads[sessionKey]?.latest,
+                nowMs = SystemClock.elapsedRealtime()
+            ) == PcgManualPokedexRoute.CATEGORY_READING -> {
+                // Hand the same tap to reading 2 instead of refusing it (forWaitingTap).
                 val removedAtMs = pendingManualPokedexRequests.remove(sessionKey)
                 if (removedAtMs != null) {
                     Log.d(
@@ -2431,17 +2433,13 @@ object GeckoSessionManager {
             sessionKey = sessionKey,
         )
 
-        /*
-         * Reading 2: the page shows Spawnable off and Starters or Legendaries on, which
-         * reading 1 refuses. The tap takes reading 2 instead, unless content.js disagrees:
-         * a fresh state off the Pokédex tab, or valid for a Spawnable reading, keeps today's
-         * path below. Every other page state goes through today's path unchanged.
-         */
-        if (
-            (pokedexState == null ||
-                    (pokedexState.onPokedexTab && !pokedexState.validForMissingDexUpload)) &&
-            isFreshCategoryPage(sessionKey)
-        ) {
+        // Reading 2 or today's path: decided by PcgManualPokedexRouting alone.
+        val route = PcgManualPokedexRouting.forTap(
+            contentState = pokedexState?.routingView,
+            latestDexRead = lastDexPageReads[sessionKey]?.latest,
+            nowMs = SystemClock.elapsedRealtime()
+        )
+        if (route == PcgManualPokedexRoute.CATEGORY_READING) {
             armManualCategoryReading(
                 appContext = appContext,
                 sessionKey = sessionKey,

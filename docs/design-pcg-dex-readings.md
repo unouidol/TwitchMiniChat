@@ -514,7 +514,9 @@ Target: 5.7.1, released before the PCG Christmas event (about 2026-12-18), code 
 - **The script.** `pcg_dex_reader.js` sends the entries of the main dex too, but only while
   Spawnable is off and Starters or Legendaries is on: at most the 203 starters and legendaries,
   never the Spawnable list, which `content.js` reads. The manifest goes from 1.3.0 to 1.4.0.
-- **Where "Update Pokédex" takes it.** In `requestManualPokedexUpdate`, after today's tab check,
+- **Where "Update Pokédex" takes it.** Decided by `PcgManualPokedexRouting` alone, a pure
+  function under unit test (owner's review of #159): `GeckoSessionManager` passes it the latest
+  states and acts on its answer. In `requestManualPokedexUpdate`, after today's tab check,
   when the script's fresh read shows reading 2's page and `content.js` does not disagree:
   - "does not disagree" means that `content.js`'s fresh state is absent, or is on the Pokédex
     tab and not valid for a Spawnable reading;
