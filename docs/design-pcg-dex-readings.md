@@ -6,8 +6,12 @@
 - **Implemented:** reading 3, "Update Alt Dex", store 3 and the panel's Form line, by the pull
   request that adds *Reading 3 as implemented*, where it is described as built. #137 had added
   the probes' pin test and the bundled list of the alt dex's forms before it.
-- **Not started:** reading 2, store 2, the run number and the backend field. They wait for the
-  owner's go.
+- **Reading 2 and store 2: in progress for 5.7.1,** under the owner's decisions of 2026-12-03,
+  D1 to D7 (*Reading 2: the owner's decisions of 2026-12-03*). Those decisions replace this note's
+  earlier text where the two differ: reading 2 accepts Starters or Legendaries alone as well as
+  both; it reaches the server through a new endpoint, not a field of the dex upload; and the run
+  number is left out of 5.7.1.
+- **Not started:** the run number ("Pokedex #N"), for stores 1 and 2.
 
 The second capture round ran on 2026-11-23, after the owner approved this note. Its answers are
 under *Open questions*, and its captures under *The second capture round*.
@@ -41,7 +45,10 @@ Any page state that is not reading 2's goes through "Update Pokédex" by today's
 today's message. Two things change around reading 1:
 
 - **"Update Pokédex"'s enabling, and one branch of its request:** see *The two buttons*.
-- **An optional run number in its store:** see *Main-dex resets*.
+- **An optional run number in its store:** see *Main-dex resets*. Not in 5.7.1 (D4).
+- **One message's text, from 5.7.1 (D2):** `pcg_pokedex_spawnable_only_required` now names both
+  readings: "Set the Pokédex filter to Spawnable only, or to Starters and/or Legendaries, then
+  try again." Its identifier and its log line stay.
 
 `pcg_probe_inventory.js` and "Update Inventory" stay as they are too, under the owner's ruling of
 2026-11-18 in `AGENTS.md`.
@@ -111,8 +118,8 @@ and the app only reads it.
 |---|---|---|---|
 | Dex label | "Main Dex" | "Main Dex" | "Alt Dex", class `active` |
 | Spawnable | on | **off** | absent from the page |
-| Starters | off | **on** | absent from the page |
-| Legendaries | off | **on** | absent from the page |
+| Starters | off | **on**, or off with Legendaries on (D1) | absent from the page |
+| Legendaries | off | **on**, or off with Starters on (D1) | absent from the page |
 | Obtained | off | off | off |
 | Lists | the missing Spawnable species | the missing starters and legendaries | the forms not obtained |
 | Read by | `content.js` | a new passive script | the same new script |
@@ -235,6 +242,12 @@ Raw names and sprite numbers are stored because 22 alt-dex names are unknown to 
 
 ### Main-dex resets
 
+**Not in 5.7.1 (owner's decision D4, 2026-12-03).** The title's selector is in no repository:
+captures stay out of them. Reading N needs that capture, or a capture round of its own. Until
+then a stale store 2 errs as store 1 does today: it says Missing for species still missing, and
+can say Registered for one caught before a reset. What follows stays the design for a later
+release.
+
 Nothing in the design expires with time. A stored list stops counting only when:
 
 - its next accepted reading replaces it; or
@@ -263,6 +276,19 @@ panel say Registered where today's code would not. This is reasoned, not observe
 Device check 8 is the direct check. No time-based expiry stands in for it.
 
 ## The backend field
+
+**Withdrawn on 2026-12-03 (owner's decision D3).** Reading 2's lists reach tmc-backend through a
+new endpoint, `POST /upload_dex_categories`, described under *Reading 2: the owner's decisions of
+2026-12-03*. The field below was this note's first design. It is kept as a withdrawn option, for
+its reason:
+
+- **Why it was withdrawn:** today's `/upload_dex_list` stores a missing `wanted_pokemon` as an
+  empty list. A build that sent reading 2 alone as a field of that upload, to a server not yet
+  deployed, would erase the profile's Spawnable list without any error. Point 3 below required
+  the server to stop doing that, but the app could not know which server it was talking to. A
+  new endpoint fails loudly on an old server instead: 404, and nothing written.
+
+The withdrawn text follows.
 
 Reading 2's missing list reaches tmc-backend as **one optional, dated field** of the dex upload,
 for example:
@@ -465,6 +491,71 @@ dev app only, with the owner's PCG account. The record of the build is under *Te
   That fits the page changing its label before its list (inferred). The tap came 20 seconds after
   the switch, and its accepted read had 61 entries, matching the counter. By the code, a read
   taken during a switch fails the gate's count and stability checks; not tried.
+
+## Reading 2: the owner's decisions of 2026-12-03
+
+Target: 5.7.1, released before the PCG Christmas event (about 2026-12-18), code merged by about
+2026-12-10. Starters spawn only during events, so that is when their missing-dex alerts matter.
+
+**The decisions:**
+
+| | Decision |
+|---|---|
+| D1 | Accept Starters alone, Legendaries alone, and both. |
+| D2 | Rewrite `pcg_pokedex_spawnable_only_required` to name both readings. |
+| D3 | A new endpoint, `POST /upload_dex_categories`, not a field of `/upload_dex_list` (*The backend field*). `DEX_LOCK` on both uploads; `/upload_dex_list` keeps the stored categories. |
+| D4 | The run number ("Pokedex #N") is not in 5.7.1. |
+| D5 | `CURRENT_TERMS_VERSION` from 4 to 5. The privacy text names the uploaded categories, in both copies, with one "Last updated". The web copy waits on a `prepare/policies-5.7.1` branch and is published at release. |
+| D6 | Go for test builds with `pcg_dex_reader.js` changed and the new branch in "Update Pokédex". `content.js`, the scout and the inventory probe stay byte-identical, pinned by test. |
+| D7 | An empty reading is refused, as in reading 3. |
+
+**The reading, as built** (read in code, run in unit tests; the device step is still to come):
+
+- **The script.** `pcg_dex_reader.js` sends the entries of the main dex too, but only while
+  Spawnable is off and Starters or Legendaries is on: at most the 203 starters and legendaries,
+  never the Spawnable list, which `content.js` reads. The manifest goes from 1.3.0 to 1.4.0.
+- **Where "Update Pokédex" takes it.** In `requestManualPokedexUpdate`, after today's tab check,
+  when the script's fresh read shows reading 2's page and `content.js` does not disagree:
+  - "does not disagree" means that `content.js`'s fresh state is absent, or is on the Pokédex
+    tab and not valid for a Spawnable reading;
+  - every other state takes today's path, line for line.
+  - A tap already waiting as reading 1 is handed to reading 2 when `content.js`'s state then asks
+    for the Spawnable-only hint while the script shows reading 2's page. That case arises when
+    the tap comes before either script has reported, for example right after the app returns
+    from the background.
+- **The gate: `PcgMainDexCategoryReadingGate`.** The same discipline as reading 3, with the same
+  pairing rules:
+  - Refused at once, because only the user can change it: the wrong tab, the alt dex, Spawnable
+    on, neither Starters nor Legendaries on, a filter the reading does not know on, Obtained on,
+    a search in the box.
+  - Waited for, then refused: everything else.
+    - The counter's obtained number, the count against the counter, and grayscale.
+    - Each entry's national number, from 1 to 1025.
+    - Its marker against its species' category: 🎊 for a starter, 🔒 for a legendary.
+    - Its species, which must belong to a category filtered.
+    - No species twice.
+    - The empty list (D7).
+- **A category read with nothing missing.** In a non-empty reading of both categories, a
+  category with no entries is read as complete: the page is loaded, because the other category
+  is listed.
+- **Store 2: `PcgPokedexCategorySnapshotStore`.**
+  - Its own preferences file, `pcg_pokedex_category_snapshots`.
+  - Per profile, one entry per category: the missing species' normalized keys and `readAtMs`.
+  - Each reading replaces only the categories it read.
+  - Store 1 is not written.
+  - Cleared by the profile's removal and by both local-data resets.
+- **Messages:**
+  - accepted: "Pokédex saved on this phone: Starters and Legendaries. Missing: N.";
+  - refused: their own messages in `strings.xml` (`pcg_pokedex_categories_*`).
+
+**Still to come, each in its own pull request:**
+
+- the panel's Dex entry for starters and legendaries (*The panel*);
+- the upload to `/upload_dex_categories`;
+- the policy text and terms version 5 (D5).
+
+The server half is tmc-backend#15, and it must be deployed and checked before an app build
+uploads.
 
 ## Risks
 

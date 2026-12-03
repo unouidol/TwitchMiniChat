@@ -255,7 +255,17 @@
     <string name="pcg_refresh_failed">PCG extension is not ready yet.</string>
     <string name="pcg_refresh_accessibility">Refresh Pokémon Community Game extension</string>
 
-    <string name="pcg_pokedex_spawnable_only_required">Set the Pokédex filter to Spawnable only, then try again.</string>
+    <string name="pcg_pokedex_spawnable_only_required">Set the Pokédex filter to Spawnable only, or to Starters and/or Legendaries, then try again.</string>
+    <string name="pcg_pokedex_category_starters">Starters</string>
+    <string name="pcg_pokedex_category_legendaries">Legendaries</string>
+    <string name="pcg_pokedex_category_both">Starters and Legendaries</string>
+    <string name="pcg_pokedex_categories_updated">Pokédex saved on this phone: %1$s. Missing: %2$d.</string>
+    <string name="pcg_pokedex_categories_not_main_dex">Switch the Pokédex to Main Dex, then press Update Pokédex.</string>
+    <string name="pcg_pokedex_categories_obtained_on">Turn off the Obtained filter, then press Update Pokédex.</string>
+    <string name="pcg_pokedex_categories_search_active">Clear the Pokédex search box, then press Update Pokédex.</string>
+    <string name="pcg_pokedex_categories_empty_list">The Pokédex lists no missing Starter or Legendary, so nothing was saved: an empty list can’t be told apart from a page still loading.</string>
+    <string name="pcg_pokedex_categories_unreadable">Couldn’t read this Pokédex list. Refresh PCG, then try again.</string>
+    <string name="pcg_pokedex_categories_not_ready">The Pokédex list isn’t ready yet. Keep Obtained off, wait a moment, then press Update Pokédex.</string>
     <string name="pcg_pokedex_read_timeout">Couldn’t read the Pokédex yet. Keep Pokédex open with Spawnable only, then try again.</string>
 
     <string name="pcg_inventory_wrong_tab">Load the Inventory tab and press Update Inventory to update your Poké Ball list.</string>

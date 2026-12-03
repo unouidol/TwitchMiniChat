@@ -16,15 +16,18 @@
    * - which dex the page shows, from label.alt-dex-label > span, and whether it is active;
    * - the live state of every filter checkbox, and whether the search box is empty;
    * - the counter's text and the number of entries;
-   * - in the alt dex only, each entry's name, sprite number and grayscale flag.
+   * - each entry's name, sprite number and grayscale flag, but only in the alt dex, or in the
+   *   main dex while Spawnable is off and Starters or Legendaries is on: at most the 203
+   *   starters and legendaries, never the Spawnable list, which content.js reads.
    *
    * Android decides everything else: whether a reading is accepted, and when. It accepts
-   * one only after the user taps "Update Alt Dex". content.js, pcg_tab_state_scout.js and
+   * one only after the user taps "Update Alt Dex", or "Update Pokédex" on Starters or
+   * Legendaries. content.js, pcg_tab_state_scout.js and
    * pcg_probe_inventory.js do not depend on this script, and it does not change them.
    */
   const READ_INTERVAL_MS = 1000;
 
-  /** More than the alt dex's 371 forms; a larger list is not sent at all. */
+  /** More than the alt dex's 371 forms or the main dex's 203 starters and legendaries; a larger list is not sent at all. */
   const MAX_ENTRIES = 2000;
 
   function isRealPcgFrame() {
@@ -105,23 +108,40 @@
     });
   }
 
+  /** Whether the filter labelled [name] exists and its checkbox is checked. */
+  function filterChecked(filters, name) {
+    return filters.some(filter => filter.hasCheckbox && filter.checked && filter.name.toLowerCase() === name);
+  }
+
+  /** Whether the filter labelled [name] exists with an unchecked checkbox. */
+  function filterUnchecked(filters, name) {
+    return filters.some(filter => filter.hasCheckbox && !filter.checked && filter.name.toLowerCase() === name);
+  }
+
   function readPage() {
     if (!document.querySelector(".pokedex__container")) {
       return null;
     }
 
     const label = readDexLabel();
+    const filters = readFilters();
     const search = readSearch();
     const counterText = readCounterText();
     const entryElements = Array.from(document.querySelectorAll(".pokedex__entry"));
     const altDexShown = label.found && label.active && label.text.toLowerCase() === "alt dex";
-    const entriesIncluded = altDexShown && entryElements.length <= MAX_ENTRIES;
+    const mainDexOutsideSpawnable =
+      label.found &&
+      !label.active &&
+      label.text.toLowerCase() === "main dex" &&
+      filterUnchecked(filters, "spawnable") &&
+      (filterChecked(filters, "starters") || filterChecked(filters, "legendaries"));
+    const entriesIncluded = (altDexShown || mainDexOutsideSpawnable) && entryElements.length <= MAX_ENTRIES;
 
     return {
       dexLabelFound: label.found,
       dexLabel: label.text,
       dexLabelActive: label.active,
-      filters: readFilters(),
+      filters,
       searchFound: search.found,
       searchEmpty: search.empty,
       counterFound: counterText.length > 0,
