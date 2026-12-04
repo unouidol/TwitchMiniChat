@@ -85,7 +85,7 @@ It installs over your current version and keeps your accounts and settings.
 - Right after the chat reconnects, a few messages may be briefly missing. They appear when you switch to another account and back.
 - **With a larger font size, some messages can still be cut short.** On Android 12 and later, the short message that appears at the bottom of the screen after an erase, or after a login that could not be saved, can be cut off after two lines.
 - **Removing an account can show "Could not remove this account." and then "Account removed".** This is rare: it needs the removal to fail on the phone while the TMC server cannot be reached. The account's data on this phone are deleted either way. If the account is no longer in your list, it is removed, and TMC keeps trying to switch its alerts off on its own, as the dialog says. If it shows up in your list again later, it was not removed: its alert settings are back to their defaults, and its alerts may keep arriving. Remove it again while you have a network connection.
-- **If you have every Starter and Legendary shown, Update Pokédex saves nothing** and says so, because an empty list cannot be told apart from a page still loading. Their Dex entry then stays **Unknown**.
+- If you already have every Pokémon in the categories you filtered (for example every Starter), Update Pokédex saves nothing for them and says so, because an empty list cannot be told apart from a page still loading. Their Dex entry then stays Unknown.
 
 ## What to download
 
