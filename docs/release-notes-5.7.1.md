@@ -1,9 +1,13 @@
 # Release notes for 5.7.1
 
-**This is the draft body of the `v5.7.1` release. Federico has not approved it yet.** The release
-body is everything between the two markers below, published exactly as it stands. Nothing
-outside the markers belongs in the release. The two checksums are placeholders until the
-artifacts are verified. They are then filled from those artifacts, never from a rebuild.
+**This is the body of the `v5.7.1` release, as Federico approved it on 2026-12-04 and as it was
+published that day.** The release body is everything between the two markers below, published
+exactly as it stands. Nothing outside the markers belongs in the release.
+
+**The two checksums** are those of R. R was built on `nbpromec1` from `main-v5` at `f113c9b`,
+with a clean tree, and verified on 2026-12-04. It was then installed over the published 5.7.0 on
+the test phone. The checksums were not taken from a rebuild. `f113c9b` has the same `app/` tree as
+`37744e4`, the commit the dev device round ran on (`docs/manual-plan-5.7.1.md`, *Results*).
 
 **What it was written from.** The pull requests merged on `main-v5` since `v5.7.0`, read on
 2026-12-04: `git log --first-parent v5.7.0..main-v5`, up to `a0bbba4` (#161). For users, that is
@@ -104,8 +108,8 @@ It installs over your current version and keeps your accounts and settings.
 Requires Android 8.0 or later. SHA-256 checksums are in `SHA256SUMS.txt`:
 
 ```
-<arm64-v8a sha256, filled from the verified artifact>  TwitchMiniChat-Android-arm64-v8a.apk
-<armeabi-v7a sha256, filled from the verified artifact>  TwitchMiniChat-Android-armeabi-v7a.apk
+b4620bcd63bfc7fa8ae2907ffed21703706724d7026ed59fd2b9d48c8f056100  TwitchMiniChat-Android-arm64-v8a.apk
+faa3df30437325ad6ebc695074a47d1e94cc81a7f03aef295e0990d65e0cc5ac  TwitchMiniChat-Android-armeabi-v7a.apk
 ```
 
 ## How to install
