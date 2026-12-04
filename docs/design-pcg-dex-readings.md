@@ -348,6 +348,12 @@ Authentication stays the backend session's Bearer, as for today's upload.
 
 The Repeat Ball bonus stays tied to Registered only.
 
+**As built for 5.7.1** (`QuickCatchProfileSpawnContextResolver`, read in code and run in unit
+tests): the rule above, by category. Store 2 holds one reading per category, so Starters
+registers starters and Legendaries registers legendaries, each only once its own category was
+read. With no run number (D4), "not stale" is not checked: a stored reading counts until the
+next one replaces it, as store 1's always has.
+
 **Form (alt dex)** is a new line, shown only when the spawn's exact name is a known alt-dex form:
 
 - **Obtained:** the form is in store 3's obtained forms.
@@ -573,9 +579,10 @@ Target: 5.7.1, released before the PCG Christmas event (about 2026-12-18), code 
   - The privacy text keeps "and, for Starters and Legendaries, the time it was read" (same
     decision).
 
+**The panel** reads store 2 from the second pull request on (*The panel*, "As built for 5.7.1").
+
 **Still to come, each in its own pull request:**
 
-- the panel's Dex entry for starters and legendaries (*The panel*);
 - the upload to `/upload_dex_categories`;
 - the policy text and terms version 5 (D5).
 

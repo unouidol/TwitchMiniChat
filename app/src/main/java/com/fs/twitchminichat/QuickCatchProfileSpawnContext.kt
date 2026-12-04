@@ -60,6 +60,8 @@ object QuickCatchProfileSpawnContextResolver {
      * could not provide them, which leaves the Pokédex fact unknown.
      * @param onUnresolvedMissingKey receives each stored missing key that has no species.
      * Such a key matches only a spawn whose name keys to that same text, as in tmc-backend.
+     * @param categoryReadings the profile's Starters and Legendaries readings
+     * ([PcgPokedexCategorySnapshotStore]); empty when none was taken.
      */
     internal fun resolve(
         spawn: SpawnSnapshot?,
@@ -68,7 +70,8 @@ object QuickCatchProfileSpawnContextResolver {
         speciesIndex: MainDexSpeciesIndex?,
         onUnresolvedMissingKey: (String) -> Unit = {},
         altDexSnapshot: PcgAltDexSnapshot? = null,
-        knownAltDexFormKeys: Set<String>? = null
+        knownAltDexFormKeys: Set<String>? = null,
+        categoryReadings: Map<MainDexCategory, PcgPokedexCategoryReading> = emptyMap()
     ): QuickCatchProfileSpawnContext {
         if (spawn == null) {
             return QuickCatchProfileSpawnContext(
@@ -80,6 +83,7 @@ object QuickCatchProfileSpawnContextResolver {
         val dexEntryStatus = mainDexEntryStatus(
             spawn = spawn,
             pokedexSnapshot = pokedexSnapshot,
+            categoryReadings = categoryReadings,
             speciesIndex = speciesIndex,
             onUnresolvedMissingKey = onUnresolvedMissingKey
         )
@@ -149,13 +153,15 @@ object QuickCatchProfileSpawnContextResolver {
      * key tmc-backend's missing-Dex alert computes for that name, so that panel and alert
      * agree by construction:
      *
-     * - MISSING when that key is among the keys of the missing entries: the species of each
-     *   stored key, or, for a stored key without one, the key itself;
-     * - REGISTERED when it is not MISSING and the key is a species that a Spawnable-only
-     *   capture lists while it is missing: one of PCG's Spawnable category, never a starter
-     *   or a legendary;
-     * - UNKNOWN in every other case: no capture, no species index, a name that keys to no
-     *   species, or a species the capture does not cover.
+     * - MISSING when that key is among the keys of the missing entries of every reading
+     *   stored: the Spawnable reading ([pokedexSnapshot]) and the Starters and Legendaries
+     *   readings ([categoryReadings]); the species of each stored key, or, for a stored key
+     *   without one, the key itself;
+     * - REGISTERED when it is not MISSING and the key is a species whose category was read:
+     *   a Spawnable species with a Spawnable reading stored, a starter with a Starters
+     *   reading, a legendary with a Legendaries reading;
+     * - UNKNOWN in every other case: no reading, no species index, a name that keys to no
+     *   species, or a species whose category has no reading.
      *
      * A name the catalog lacks counts like any form of its species: "Deerling (Spring)",
      * PCG's renamed base form, is REGISTERED when the capture does not list Deerling, since
@@ -166,17 +172,26 @@ object QuickCatchProfileSpawnContextResolver {
     private fun mainDexEntryStatus(
         spawn: SpawnSnapshot,
         pokedexSnapshot: PcgPokedexSnapshot?,
+        categoryReadings: Map<MainDexCategory, PcgPokedexCategoryReading>,
         speciesIndex: MainDexSpeciesIndex?,
         onUnresolvedMissingKey: (String) -> Unit
     ): QuickCatchDexEntryStatus {
-        if (pokedexSnapshot == null || speciesIndex == null) {
+        if (speciesIndex == null || (pokedexSnapshot == null && categoryReadings.isEmpty())) {
             return QuickCatchDexEntryStatus.UNKNOWN
         }
 
         val spawnKey = speciesIndex.mainDexKey(spawn.rawName)
         val spawnSpecies = spawnKey?.let(speciesIndex::speciesOfMainDexKey)
 
-        val missingKeys = pokedexSnapshot.missingNameKeys.mapNotNullTo(HashSet()) { storedKey ->
+        // Spawnable is store 1's; Starters and Legendaries are store 2's, each when read.
+        val readCategories = buildSet {
+            if (pokedexSnapshot != null) add(MainDexCategory.SPAWNABLE)
+            addAll(categoryReadings.keys - MainDexCategory.SPAWNABLE)
+        }
+        val storedMissingKeys = pokedexSnapshot?.missingNameKeys.orEmpty() +
+            categoryReadings.values.flatMap(PcgPokedexCategoryReading::missingNameKeys)
+
+        val missingKeys = storedMissingKeys.mapNotNullTo(HashSet()) { storedKey ->
             val key = PcgPokemonNameNormalizer.normalize(storedKey)
             if (key.isEmpty()) {
                 null
@@ -189,7 +204,7 @@ object QuickCatchProfileSpawnContextResolver {
         val isMissing = spawnKey != null && spawnKey in missingKeys
         val isRegistered = !isMissing &&
             spawnSpecies != null &&
-            spawnSpecies.coveredBySpawnableSnapshot
+            spawnSpecies.category in readCategories
 
         return when {
             isMissing -> QuickCatchDexEntryStatus.MISSING
@@ -273,11 +288,15 @@ object QuickCatchProfileSpawnContextProvider {
             context = context,
             profileId = canonicalProfileId
         )
+        val categoryReadings = PcgPokedexCategorySnapshotStore.load(
+            context = context,
+            profileId = canonicalProfileId
+        )
         val mostWantedNames = runCatching {
             PcgMostWantedStore(context)
                 .getSelectedDisplayNamesSnapshot(canonicalProfileId)
         }.getOrNull()
-        val speciesIndex = if (pokedexSnapshot == null) {
+        val speciesIndex = if (pokedexSnapshot == null && categoryReadings.isEmpty()) {
             null
         } else {
             loadSpeciesIndex { PokemonTypeDex.mainDexSpeciesIndex(context) }
@@ -300,7 +319,8 @@ object QuickCatchProfileSpawnContextProvider {
             speciesIndex = speciesIndex,
             onUnresolvedMissingKey = unresolvedKeyReporter::report,
             altDexSnapshot = altDexSnapshot,
-            knownAltDexFormKeys = knownAltDexFormKeys
+            knownAltDexFormKeys = knownAltDexFormKeys,
+            categoryReadings = categoryReadings
         )
     }
 
