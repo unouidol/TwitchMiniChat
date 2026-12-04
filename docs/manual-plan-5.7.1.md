@@ -140,4 +140,51 @@ the end.
 
 ## Results
 
-Not run yet.
+**Run on 2026-12-04, from 10:33 to 12:03 phone time (CET), on `nbpromec1`.** Every item passed. Item 6
+passed with a note on timing, and the round found one issue outside its items. Both were ruled
+known issues for a later release by Federico, not changes to 5.7.1. Times are the phone's.
+Screenshots were cropped to the element read, and the full-screen frames taken while waiting
+for toasts were deleted.
+
+**The build, D.**
+- `:app:assembleDevDebug` from `main-v5` at `37744e4` (#163's squash merge), with
+  `git status --porcelain --untracked-files=all` printing nothing before and after. Its
+  `GIT_SHA` is `37744e4`, with no `+`.
+- arm64 APK sha256 `600ad49e7a4bdbe303fc1b52b7f43628435fc15daa381d6321ab61fed5353d23`. A copy is
+  kept in `TMC-5.7.1-round` beside the clone, as `D-5.7.1-dev-12-37744e4-arm64-v8a.apk`, with
+  `D.sha256`.
+- `adb install -r` at 10:33:56: `Success`. The phone reports `5.7.1-dev` (12) and the same
+  sha256. `firstInstallTime` 2026-10-05 11:42:01 is unchanged.
+- The stable app was not touched: 5.7.0 (11), sha256 `c4ca0d18…`, `lastUpdateTime` 2026-11-30
+  16:07:00, read again at 12:06.
+
+| # | Result | Evidence (executed unless marked) |
+|---|---|---|
+| 1 | PASS | The gate showed at 10:34:18 with the Starters and Legendaries line after the Alt Dex line. Accepted at 10:34:58: `accepted_terms_version` went from 4 to 5. Force-stop and launch at 10:46:15: no gate, `TMC_WELCOME start decision=none`. A first restart attempt was interrupted by an incoming call taking the focus, and the restart was redone. |
+| 2 | PASS | "Welcome to Twitch Mini Chat 5.7.1-dev". `TMC_WELCOME start decision=UPDATED` at 10:34:58.875. The login screen reads "Version 5.7.1-dev (build 12, 37744e4)". |
+| 3 | PASS | Broadcast `v5.7.2` at 10:46:40: `debug release stored=true whatsNew=true whatsNewChars=289`. The dot showed on the accounts page's button and the chat page's icon, described as "Safety & Privacy. Update available: 5.7.2". The window read "Twitch Mini Chat 5.7.2 is available." and the three sentences. **Close** at 10:47:25 kept the dot. Broadcast `v5.7.1` at 10:48:20 (`whatsNew=false`): the dot was gone. "Download update" was not tapped. |
+| 4 | PASS | `manual pokedex registration completed from recent passive Spawnable-only snapshot`, `manual pokedex upload accepted count=3` at 10:53:07.944. **`upload_dex_list` sent at 10:53:07.956, `responseCode=200` at 10:53:08.195.** Store 1 was rewritten (3 entries, `updatedAtMs` 10:53:07.936). `content.js` is the same blob as at `v5.7.0` (`4d07adb`), so the Spawnable path's lines are the same by construction. The owner read the toast (his account). |
+| 5 | PASS | Starters and Legendaries: `reading accepted starters=10 legendaries=41`; **`upload_dex_categories responseCode=200` at 10:55:02.067**, `result=stored starters=10 legendaries=41`. Store 2 held STARTERS 10 and LEGENDARIES 41, no SPAWNABLE (counts and hashes only). The owner saw the toast confirm the reading without reading it closely; its text, "… Starters and Legendaries. Missing: 51.", is deduced from the code. Starters only: **200 at 10:56:34.579**, `result=stored starters=10 legendaries=-`, toast "Pokédex saved and sent for alerts: Starters. Missing: 10." seen; only STARTERS' `readAtMs` changed. Legendaries only: `still pending reason=UNSTABLE`, accepted 160 ms later, **200 at 10:58:58.006**, `result=stored starters=- legendaries=41`, toast "… Legendaries. Missing: 41." seen; only LEGENDARIES changed. |
+| 6 | PASS, with a note | Obtained on, at 11:12:32.800: `rejected reason=OBTAINED_ON`, "Turn off the Obtained filter, then press Update Pokédex." seen. Search text, at 11:13:03.696: `rejected reason=SEARCH_ACTIVE`, "Clear the Pokédex search box, then press Update Pokédex." seen. Spawnable and Starters, pressed within 2 s of the filter change at 11:18:17.518: `manual pokedex rejected because Spawnable-only filter is required otherFilterCount=1`, "Set the Pokédex filter to Spawnable only, or to Starters and/or Legendaries, then try again." seen. No store 1 or store 2 write, no upload. **Note:** the same filters pressed 14 s and 25 s after the change, at 11:13:27 and 11:13:39, found the probe's state stale (`ageMs=13992 fresh=false`) and timed out after 6000 ms, with "Couldn’t read the Pokédex yet. Keep Pokédex open with Spawnable only, then try again.". `content.js` posts an invalid filter state once, when it changes, and the app accepts one no older than 3 s (`PCG_POKEDEX_STATE_MAX_AGE_MS`). That logic is the same at `v5.7.0` (read from the code, not run on 5.7.0). |
+| 7 | PASS | `manual pokedex snapshot accepted ageMs=1151`, `upload accepted count=3`. **`upload_dex_list` sent at 11:19:09.221, `responseCode=200` at 11:19:09.435.** Store 2 unchanged. Whether the server kept the categories is checked on stream, not here. |
+| 8 | PASS; starter or legendary NOT OBSERVED | Natural spawn at 11:33:00 (`SMART_CATCH_SPAWN … source=irc outcome=stored`, dev process). The panel read the species' type, "Tier C", and "Dex entry: Registered • Most Wanted: No". No starter or legendary spawned during the round. |
+| 9 | PASS | The chat connected (status "Connected"). The owner turned "All spawns" on for one dev account at 11:56:20 (`set_spawn_alert_mode responseCode=200`); at 12:03:01.360 the dev process logged `Notification posted`. He set it back to none at 12:03:19 (`responseCode=200`). Cold start at 11:34:48: `Status: ok`, 1440 ms. The owner rotated the phone between 11:37 and 11:38: the time is deduced from the activity's repeated `TMC_WELCOME check trigger=START` lines then. No `AndroidRuntime`, `FATAL` or `ANR in` line from 10:33 on, and no dev-package entry in the crash buffer or `am_anr`/`am_crash`. |
+
+**The notifications at 11:18, 11:33 and 11:48 came from the stable app, not the dev app.** The
+round's `FCM` capture was not filtered by process, and those lines carry the stable app's process
+id. The stable app's alerts are on by the owner's choice and were left so. The stable app was only
+read in the log, never opened. Only the 12:03 notification counts for item 9.
+
+**Found outside the items: the accounts page has no room for the account list in landscape.**
+Federico saw it during item 9's rotation. A UI dump of the dev app's accounts page at 2400×1080
+had no `recyclerAccounts` node. The Terms of Use button was cut at the screen's edge, at 95 of
+115 px, and there was no version line. `fragment_login.xml` has no scrolling container. #158 did not
+change its height, so 5.7.0 has it too: read from the code, not run on 5.7.0. It is a known issue in
+the release notes.
+
+**State at the end.**
+- Every alert of both dev profiles is off: spawn alert mode 3 (none), event spawns and Alt Dex
+  forms `false`, read from the dev app's preferences.
+- The broadcast body file was removed from `/data/local/tmp`.
+- Both Logcat captures were stopped, and no Gradle daemon was running.
+- The last broadcast stored `v5.7.1`, equal to the installed version, so the dev app shows no dot.
