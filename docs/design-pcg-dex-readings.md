@@ -581,13 +581,11 @@ Target: 5.7.1, released before the PCG Christmas event (about 2026-12-18), code 
 
 **The panel** reads store 2 from the second pull request on (*The panel*, "As built for 5.7.1").
 
-**Still to come, each in its own pull request:**
+With the third pull request, reading 2's three app pull requests are all written. **Still to
+come, outside this repository's code:**
 
-- the upload to `/upload_dex_categories`;
-- the policy text and terms version 5 (D5).
-
-The server half is tmc-backend#15, and it must be deployed and checked before an app build
-uploads.
+- deploying the server half, tmc-backend#15, and checking it before an app build uploads;
+- publishing the web copy of the privacy policy before the 5.7.1 release.
 
 ## Risks
 
