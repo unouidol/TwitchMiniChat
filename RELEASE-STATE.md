@@ -902,6 +902,31 @@ halves were read from the clone.
   - **Where that rule comes from:** 5d's plan records it, by the owner's reading of #84. The plan
     notes that this sentence is not in #84's description or in the entry.
 
+## 5.7.1 release — prepared on `release/5.7.1`; not built, not installed, not published
+
+**Prepared on 2026-12-04,** from `main-v5` at `a0bbba4` (#161). The branch holds:
+- `versionCode` 12 and `versionName` `5.7.1`;
+- the draft release notes, `docs/release-notes-5.7.1.md`, with the checksums as placeholders and
+  the "What's new" block between `<!-- tmc:whats-new -->` and `<!-- /tmc:whats-new -->`;
+- the dev device round, `docs/manual-plan-5.7.1.md`.
+
+**What it carries:** everything in `git log --first-parent v5.7.0..main-v5`, read with that command.
+The reading of 2026-12-04 is under *Waiting for release*.
+
+**Its server side,** tmc-backend #15 (`935f267`), is deployed: Federico's account, 2026-12-04.
+
+**The in-app update notice** takes no text of its own for a version: it names the version from
+the latest release's tag (`welcome_update_notice`), so it needs no change.
+
+**What it waits on, in order,** by `AGENTS.md`'s release procedure:
+1. **This pull request merges,** after continuous integration on its exact head.
+2. **The dev device round,** `docs/manual-plan-5.7.1.md`, on a dev debug build of that merge.
+3. **R is built from `main-v5` at that merge,** on `nbpromec1`, with a clean tree, verified, and
+   installed over the published 5.7.0 on the test phone (steps 4 to 6). Not part of the round
+   above.
+4. **Publication,** each step after Federico's yes: the web copy of the privacy page first, as
+   *Waiting for release* says, then the tag, the release, and the website's fallback.
+
 ## 5.7.0 release — published on 2026-11-30
 
 **Published on 2026-11-30,** as *Published* above records. This section keeps what was written
