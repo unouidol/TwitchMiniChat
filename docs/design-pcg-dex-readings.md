@@ -553,18 +553,39 @@ Target: 5.7.1, released before the PCG Christmas event (about 2026-12-18), code 
   - Store 1 is not written.
   - Cleared by the profile's removal and by both local-data resets.
 - **Messages:**
-  - accepted: "Pokédex saved on this phone: Starters and Legendaries. Missing: N.";
+  - accepted and sent: "Pokédex saved and sent for alerts: Starters and Legendaries.
+    Missing: N.";
+  - accepted, not sent: "Pokédex saved on this phone: … Missing: N. It could not be sent for
+    alerts. Press Update Pokédex again later.";
   - refused: their own messages in `strings.xml` (`pcg_pokedex_categories_*`).
+- **The upload** (third pull request): after store 2 is written, one request to
+  `/upload_dex_categories` (`PcgDexCategoriesUploader`).
+  - Bearer session only, never the legacy key.
+  - `profile_id`, `profile_label`, and `categories` with each category read:
+    `{read_at, missing}`, the names as the page shows them without 🎊 or 🔒.
+  - A category read with nothing missing is sent as an empty list.
+  - Only a 2xx counts as sent. A 404 from a server without the route, or any other answer,
+    is reported as not sent, and the reading stays on the phone.
+  - It is never retried or queued: the next "Update Pokédex" sends again.
+  - It goes out whether or not the profile's missing-dex alerts are on, as `/upload_dex_list`
+    does.
+- **Disclosure (D5):** `privacy.html`, both copies, dated 2026-12-03; `CURRENT_TERMS_VERSION`
+  is 5. The web copy waits on `prepare/policies-5.7.1` of `unouidol/unouidol.github.io`, to be
+  published before the release.
+  - The terms gate gains a line for version 5 (owner's decision of 2026-12-04), after the Alt
+    Dex line, as versions 3 and 4 each did: "If you press Update Pokédex with the Starters or
+    Legendaries filter, TMC also sends the TwitchMiniChat server the Starters or Legendaries
+    missing from your Pokédex, so it can alert you when one spawns."
+  - The privacy text keeps "and, for Starters and Legendaries, the time it was read" (same
+    decision).
 
 **The panel** reads store 2 from the second pull request on (*The panel*, "As built for 5.7.1").
 
-**Still to come, each in its own pull request:**
+With the third pull request, reading 2's three app pull requests are all written. **Still to
+come, outside this repository's code:**
 
-- the upload to `/upload_dex_categories`;
-- the policy text and terms version 5 (D5).
-
-The server half is tmc-backend#15, and it must be deployed and checked before an app build
-uploads.
+- deploying the server half, tmc-backend#15, and checking it before an app build uploads;
+- publishing the web copy of the privacy policy before the 5.7.1 release.
 
 ## Risks
 

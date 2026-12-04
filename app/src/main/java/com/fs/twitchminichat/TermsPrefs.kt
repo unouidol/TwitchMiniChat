@@ -25,8 +25,13 @@ object TermsPrefs {
     //    gate once more, on first opening 5.7.0. The alerts being opt-in does not change that:
     //    the criterion asks what is collected, not how many choose it (owner's decision 10 of
     //    2026-11-25, docs/design-alt-dex-alert.md).
+    // 5: Update Pokédex also sends the Starters and Legendaries missing from an account's
+    //    Pokédex, with the time each was read, when the user filters the Pokédex to them. Until
+    //    5.7.1 only the Spawnable list was sent: data newly collected, a material change by the
+    //    same criterion, so every user who accepted version 4 sees the gate once more, on first
+    //    opening 5.7.1 (owner's decision D5 of 2026-12-03, docs/design-pcg-dex-readings.md).
     /** The terms version a stored acceptance must reach; see [isAccepted]. */
-    internal const val CURRENT_TERMS_VERSION = 4
+    internal const val CURRENT_TERMS_VERSION = 5
 
     /**
      * Whether an acceptance stored as [acceptedVersion] covers the current terms.
