@@ -566,6 +566,12 @@ Target: 5.7.1, released before the PCG Christmas event (about 2026-12-18), code 
 - **Disclosure (D5):** `privacy.html`, both copies, dated 2026-12-03; `CURRENT_TERMS_VERSION`
   is 5. The web copy waits on `prepare/policies-5.7.1` of `unouidol/unouidol.github.io`, to be
   published before the release.
+  - The terms gate gains a line for version 5 (owner's decision of 2026-12-04), after the Alt
+    Dex line, as versions 3 and 4 each did: "If you press Update Pokédex with the Starters or
+    Legendaries filter, TMC also sends the TwitchMiniChat server the Starters or Legendaries
+    missing from your Pokédex, so it can alert you when one spawns."
+  - The privacy text keeps "and, for Starters and Legendaries, the time it was read" (same
+    decision).
 
 **Still to come, each in its own pull request:**
 

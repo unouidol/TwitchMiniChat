@@ -33,6 +33,32 @@ class DexCategoriesDisclosureTest {
         assertFalse(privacy.contains("the list of spawnable Pokémon missing from your Pokédex"))
     }
 
+    /**
+     * Terms version 5 raises the gate once more, so the gate names what is new (owner's decision
+     * of 2026-12-04), as versions 3 and 4 did with their own line.
+     */
+    @Test
+    fun theTermsGateNamesTheCategoriesSent() {
+        val module = BundledPcgCatalogFixture.findAppModuleDirectory()
+        val gate = read(module.resolve("src/main/res/layout/dialog_terms_gate.xml"))
+        val strings = read(module.resolve("src/main/res/values/strings.xml"))
+
+        assertTrue(gate.contains("android:text=\"@string/terms_gate_dex_categories\""))
+        assertTrue(
+            strings.contains(
+                "<string name=\"terms_gate_dex_categories\">If you press Update Pokédex with the " +
+                    "Starters or Legendaries filter, TMC also sends the TwitchMiniChat server the " +
+                    "Starters or Legendaries missing from your Pokédex, so it can alert you when " +
+                    "one spawns.</string>"
+            )
+        )
+        // After the Alt Dex line, like each earlier raise after the one before it.
+        assertTrue(
+            gate.indexOf("@string/terms_gate_alt_dex") <
+                gate.indexOf("@string/terms_gate_dex_categories")
+        )
+    }
+
     /** Store 2's list reaches the server only after an accepted reading, once, off the main thread. */
     @Test
     fun anAcceptedReadingIsSentOnceAndOnlyToTheCategoriesRoute() {
