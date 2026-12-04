@@ -21,6 +21,16 @@ release". It predated #61 and was not updated with it, and neither was the match
 `AGENTS.md`, so both contradicted the section they pointed to. On 2026-10-15 the `AGENTS.md`
 rule produced a report of a missing update that was not missing.
 
+Partly read again on **2026-12-04, against `origin/main-v5` at `a0bbba4`, with `v5.7.0` still the
+latest release** (`releases/latest` returns `v5.7.0`, and `git ls-remote` shows `v5.7.0^{}` at
+`059a8d3` and no `v5.7.1` tag). Read in that pass, for 5.7.1's preparation:
+- *Test device*, over adb at 09:51 CET;
+- the content of *Waiting for release*, from the log and from each pull request's merge commit;
+- the web copy of the privacy page waiting on `prepare/policies-5.7.1`, with `git ls-remote` and
+  against the bundled copy at `a0bbba4`.
+
+*Published* was not checked again beyond that.
+
 Last verified: **2026-11-30, against `origin/main-v5` at `059a8d3`, with `v5.7.0` published.** The
 pass #64 describes was made for *Published* and *Test device*:
 - the latest release, and the commit its tag points at (`git ls-remote`);
@@ -315,8 +325,50 @@ Until 5.7.0 was published this section read the log from `v5.6.1`, before 5.6.1 
 and before 5.6.0 from `v5.5.1`. Everything between `v5.6.1` and `v5.7.0` shipped in 5.7.0: the
 readings below, of what 5.7.0 carried and of its web copy, are kept as they were written.
 
-**Nothing waits on a branch behind a condition** since 2026-11-30: the web copy of the two policy
-pages was published at the 5.7.0 release (see *Publication, in order* under the 5.7.0 release).
+**What 5.7.1 carries, read on 2026-12-04 at `main-v5` `a0bbba4`,** for the release's preparation:
+5 commits in `git log --first-parent v5.7.0..main-v5`, and each pull request's merge commit checked
+with `gh pr view`. This is a dated reading, not a list to keep up to date: the log is still the
+source, and anything merged after `a0bbba4` is not here.
+- **For users:**
+  - the update dot on Safety & Privacy, the update check after an alert opens the app and after a
+    long return, and "What's new" read from the release body: #158 `f1b1bc1`;
+  - reading 2 of `docs/design-pcg-dex-readings.md`, Starters and Legendaries:
+    - "Update Pokédex" reads the Starters and Legendaries filters and stores the reading on the
+      phone: #159 `30893d4`;
+    - the Quick Catch panel's Dex line reads those readings: #160 `02b8ca7`;
+    - the readings are sent to `/upload_dex_categories` for the missing-dex alerts, the privacy
+      policy says so, and `CURRENT_TERMS_VERSION` is 5, with a new line on the terms gate:
+      #161 `a0bbba4`.
+- **Documentation only:** #157 `deaea24`.
+- **Its server side, tmc-backend #15, is merged and deployed.** The merge was read with `gh`:
+  `935f267`, merged on 2026-12-03 at 17:35:43 UTC. The deployment is Federico's account: deployed
+  on stream on 2026-12-04, the service restarted between 09:24:52 and 09:25:13, and
+  `/upload_dex_categories` live. Stream cannot be reached from `nbpromec1`, so neither was read
+  here. Until the deployment, the route answered 404, which the app reports as not sent.
+- **Not yet on `main-v5`:** the version raised to 5.7.1, the release notes, and the device round.
+
+**One thing waits on a branch behind a condition: the web copy of the privacy page, for 5.7.1.**
+- **What:** `tmc/privacy.html`, on the branch `prepare/policies-5.7.1` of
+  `unouidol/unouidol.github.io`, head `513093a`, one commit on that repository's `main` at
+  `d2fee71` (both read with `git ls-remote` on 2026-12-04). Pushed on 2026-12-03 for #161. No pull
+  request, no merge: that repository's `main` is served live by GitHub Pages, so a merge there is
+  the publication.
+- **What it says:** that "Update Pokédex" sends the missing Pokémon of the categories the Pokédex is
+  filtered to (Spawnable, Starters, Legendaries), and, for Starters and Legendaries, the time it was
+  read. It is dated "Last updated: 2026-12-03", as the bundled copy is.
+- **Checked on 2026-12-04:** the bundled `privacy.html` at `a0bbba4` (blob `ac35498`), with LF
+  line endings, the four `href` targets hyphenated and a final newline, is the branch's file (blob
+  `8a8ae76`); no other line differs. `data_deletion.html` is unchanged since `v5.7.0` (blob
+  `edec70d`), so its live copy needs nothing.
+- **The condition:** publish at the 5.7.1 release, immediately before the tag, as for 5.6.0 to
+  5.7.0. Not before: the page would describe an upload that no published app makes.
+- **At publication:** derive the page again from the bundled copy on `main-v5` and compare it with
+  the branch. If the text changed after `a0bbba4`, the branch is stale, and the bundled copy wins.
+  Then fetch the published page back and compare it with the copy in the APK.
+
+**From 2026-11-30 to 2026-12-03 nothing waited on a branch behind a condition:** the web copy of the
+two policy pages was published at the 5.7.0 release (see *Publication, in order* under the 5.7.0
+release).
 
 **What 5.7.0 carries, read on 2026-11-30 at `main-v5` `834473b`,** for the release's preparation:
 19 commits in `git log --first-parent v5.6.1..main-v5`, and each pull request's merge commit
@@ -1836,6 +1888,12 @@ Two facts that a list of branches does not show, recorded on 2026-11-10 by the o
 over adb on the OnePlus AC2003 (Android 12). The version and build number are what the phone's
 package manager reports. The sha256 was read on the phone with `sha256sum` on the path `pm path`
 gives.
+
+**Read again on 2026-12-04 at 09:51 CET, from the device, the same way: unchanged.** Both apps
+report the version, build, sha256, `lastUpdateTime` and `firstInstallTime` below. The tag
+`device-test/5.7.0-dev-11-66a7993` is on `origin`, read with `git ls-remote`. Neither app was
+opened. The dev app therefore carries none of #159, #160 or #161: their device checks wait for
+5.7.1's round.
 
 | App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
 |---|---|---|---|---|---|
