@@ -75,8 +75,8 @@ android {
         applicationId = "com.fs.twitchminichat"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "5.7.0"
+        versionCode = 12
+        versionName = "5.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         resValue("string", "fcm_register_url", "https://api.ircminichat.party/register_fcm")
