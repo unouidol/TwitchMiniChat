@@ -21,7 +21,17 @@ release". It predated #61 and was not updated with it, and neither was the match
 `AGENTS.md`, so both contradicted the section they pointed to. On 2026-10-15 the `AGENTS.md`
 rule produced a report of a missing update that was not missing.
 
-Partly read again on **2026-12-04, against `origin/main-v5` at `a0bbba4`, with `v5.7.0` still the
+Last verified: **2026-12-04, against `origin/main-v5` at `f113c9b`, with `v5.7.1` published.** The
+pass #64 describes was made for *Published* and *Test device*:
+- the latest release, and the commit its tag points at (`git ls-remote`);
+- the three assets downloaded through `releases/latest/download/`, hashed and compared with `cmp`;
+- the signer's certificate, and the package and version, read with `apksigner` and `aapt2` from the
+  two APKs before upload;
+- the phone, read over adb at 14:06 CET.
+
+The rest of this file was not re-verified in this pass.
+
+Earlier that day: partly read again on **2026-12-04, against `origin/main-v5` at `a0bbba4`, with `v5.7.0` still the
 latest release** (`releases/latest` returns `v5.7.0`, and `git ls-remote` shows `v5.7.0^{}` at
 `059a8d3` and no `v5.7.1` tag). Read in that pass, for 5.7.1's preparation:
 - *Test device*, over adb at 09:51 CET;
@@ -32,7 +42,7 @@ latest release** (`releases/latest` returns `v5.7.0`, and `git ls-remote` shows 
 *Published* was not checked again beyond that. *Test device* was read again over adb at 12:06 CET
 the same day, at the end of 5.7.1's dev device round, with `main-v5` at `37744e4`.
 
-Last verified: **2026-11-30, against `origin/main-v5` at `059a8d3`, with `v5.7.0` published.** The
+Before that: verified **2026-11-30, against `origin/main-v5` at `059a8d3`, with `v5.7.0` published.** The
 pass #64 describes was made for *Published* and *Test device*:
 - the latest release, and the commit its tag points at (`git ls-remote`);
 - the three assets downloaded through `releases/latest/download/`, and hashed;
@@ -48,7 +58,7 @@ Earlier that day: partly read again on **2026-11-30, against `origin/main-v5` at
 *Waiting for release*, from the log and from each pull request's merge commit. *Published* was not
 checked again beyond that.
 
-Before that: verified **2026-11-20, against `origin/main-v5` at `a11a3a0`, with `v5.6.1` published.**
+Before those: verified **2026-11-20, against `origin/main-v5` at `a11a3a0`, with `v5.6.1` published.**
 The pass #64 describes was made for *Published* and *Test device*:
 - the latest release, and the commit its tag points at (`git ls-remote`);
 - the three assets downloaded through `releases/latest/download/`, and hashed;
@@ -72,15 +82,58 @@ signer's certificate digest, and the package, version and commit the APK reports
 
 | | |
 |---|---|
-| Version | **5.7.0** (`versionCode 11`) |
-| Tag | `v5.7.0`, annotated (tag object `25797f1`), pointing at commit `059a8d3` |
-| Published | 2026-11-30 (`published_at` 2026-11-30T15:21:11Z) |
-| Release | https://github.com/unouidol/TwitchMiniChat/releases/tag/v5.7.0, titled `Twitch Mini Chat 5.7.0` |
+| Version | **5.7.1** (`versionCode 12`) |
+| Tag | `v5.7.1`, annotated (tag object `718f7f7`), pointing at commit `f113c9b` |
+| Published | 2026-12-04 (`published_at` 2026-12-04T12:57:32Z) |
+| Release | https://github.com/unouidol/TwitchMiniChat/releases/tag/v5.7.1, titled `Twitch Mini Chat 5.7.1` |
 | Assets | `TwitchMiniChat-Android-arm64-v8a.apk`, `TwitchMiniChat-Android-armeabi-v7a.apk`, `SHA256SUMS.txt` |
 | Signer | `ST=Italy, L=Italy, CN=Unouidol`, SHA-256 `aca1170e9dcac79abfa6db078a7a9903ab1f6a935745033c0752177d22e237ed` |
-| arm64-v8a | `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c`, 190864853 bytes |
-| armeabi-v7a | `a2f4f6999a1b792f63fe3dae6aebbde0fd2c668d597da2f0ec70e8673af4815a`, 154407023 bytes |
-| `SHA256SUMS.txt` | `a9f74251501b7d1ec331e23d97fcec7c296b08ab8597d9f0f09a925f36532acc`, 208 bytes, 2 lines, LF |
+| arm64-v8a | `b4620bcd63bfc7fa8ae2907ffed21703706724d7026ed59fd2b9d48c8f056100`, 190890921 bytes |
+| armeabi-v7a | `faa3df30437325ad6ebc695074a47d1e94cc81a7f03aef295e0990d65e0cc5ac`, 154433091 bytes |
+| `SHA256SUMS.txt` | `f76414a697bc78f500e760e1170576b0fae19f73fa0d0ecf7ff81215119be07a`, 208 bytes, 2 lines, LF |
+
+**How the 5.7.1 APKs were made and checked:**
+- **Built** on `nbpromec1` on 2026-12-04, with `:app:assembleStableRelease`, from `main-v5` at
+  `f113c9b`, the squash merge of #164.
+  - `f113c9b` has the same `app/` tree as `37744e4` (#163, the release pull request), on whose dev
+    build the device round ran: `7861797`. Only three documentation files differ between them.
+  - The tree was clean before and after: `git status --porcelain --untracked-files=all` printed
+    nothing. The ignored `gradle/gradle-daemon-jvm.properties` was unchanged since 2026-03-30.
+  - The dex of each APK carries `f113c9b`, with no `f113c9b+`. `BuildConfig.GIT_SHA` is `f113c9b`.
+- **Verified before installing:**
+  - the package `com.fs.twitchminichat`, versionCode 12 and versionName 5.7.1, read with `aapt2`
+    (build-tools 36.1.0);
+  - the signer above, with the v2 scheme and one signer, read with `apksigner`;
+  - the full certificate, as PEM, identical byte for byte to the one of the published 5.7.0 arm64
+    asset, downloaded again, which hashed to its recorded `c4ca0d18…`.
+- **Installed over the published 5.7.0** on the test phone with `adb install -r` at 13:45:52 CET,
+  at Federico's request: `Success`, 5.7.1 (12), the arm64 sha256 on the phone, `firstInstallTime`
+  unchanged. Federico opened it: the terms screen appeared once with the Starters and Legendaries
+  line, the welcome page for 5.7.1 followed, all accounts were there, the chat connected, and no
+  update dot showed (his account). Logcat showed `TMC_WELCOME start decision=UPDATED` at 13:46:44
+  from the stable app's process, and no crash.
+- **Published without a rebuild.** The assets are copies of those files, compared with `cmp`. The
+  release body is `docs/release-notes-5.7.1.md` at `f113c9b`, between its markers, with the two
+  checksum placeholders filled from the artifacts. The file on `main-v5` was then brought to that
+  text, so the two are equal.
+- **Checked after publication:**
+  - `releases/latest` returns `v5.7.1`, not a draft and not a prerelease;
+  - the published body equals that text, apart from the final newline. It holds
+    `<!-- tmc:whats-new -->` and `<!-- /tmc:whats-new -->` once each, and `ReleaseWhatsNew.extract`,
+    run on it in a throwaway unit test that was not committed (1 test, 0 failures), returned the
+    block's three sentences, 289 characters;
+  - the three `releases/latest/download/…` assets were downloaded, hashed and compared with
+    `cmp`, and match the table; they redirect to `releases/download/v5.7.1/…`;
+  - `sha256sum -c` on the downloaded `SHA256SUMS.txt` passes;
+  - `git ls-remote` shows `v5.7.1^{}` at `f113c9b`.
+
+Previously published: **5.7.0** (`versionCode 11`), tag `v5.7.0`, annotated (tag object `25797f1`),
+at `059a8d3`, 2026-11-30 (`published_at` 2026-11-30T15:21:11Z), titled `Twitch Mini Chat 5.7.0`.
+arm64-v8a `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c`, 190864853 bytes;
+armeabi-v7a `a2f4f6999a1b792f63fe3dae6aebbde0fd2c668d597da2f0ec70e8673af4815a`, 154407023 bytes;
+same signer. Its `SHA256SUMS.txt` is
+`a9f74251501b7d1ec331e23d97fcec7c296b08ab8597d9f0f09a925f36532acc`, 208 bytes, 2 lines, LF. On
+2026-12-04 its arm64 asset was downloaded again, and it hashed to that value.
 
 **How the 5.7.0 APKs were made and checked:**
 - **Built** on `nbpromec1` on 2026-11-30, with `:app:assembleStableRelease`, from `main-v5` at
@@ -186,6 +239,34 @@ to `releases/download/v5.6.1/…`. On 2026-11-14 they redirected to `releases/do
 Read again on 2026-11-30 at 15:28 UTC: the live page has three download buttons, two for arm64-v8a
 and one for armeabi-v7a, all on `releases/latest/download/…`, and both APK names and
 `SHA256SUMS.txt` redirect to `releases/download/v5.7.0/…`.
+Read again on 2026-12-04 at 13:05 UTC: the same three buttons, and both APK names and
+`SHA256SUMS.txt` redirect to `releases/download/v5.7.1/…`.
+
+### Open after publication — 5.7.1
+
+- **The website's fallback version: CLOSED on 2026-12-04, live.**
+  - **In the repository:** `unouidol/tmc-site#10` raised the two `data-tmc-version` fallbacks from
+    5.7.0 to 5.7.1. It merged as `df22989` at 13:04:38 UTC, squashed and pinned to its head
+    `79bff75`, whose tree it equals. The branch was kept.
+  - **Live:** the `Cloudflare Pages` check on `df22989` completed with success. A fetch at 13:05:02
+    UTC with a cache-busting query string and `cf-cache-status: DYNAMIC` served 5.7.1 twice. Apart
+    from Cloudflare's two snippets, it was the merged `index.html`.
+- **The release notes file matches the release: CLOSED with this record.**
+  `docs/release-notes-5.7.1.md` no longer reads as a draft, carries the two published checksums,
+  and the text between its markers equals the published body, apart from the final newline.
+- **Known issues ruled for a later release** (Federico, 2026-12-04, from the device round in
+  `docs/manual-plan-5.7.1.md`):
+  - a wrong Pokédex filter pressed more than 3 s after the filter change times out instead of
+    naming the filter;
+  - the accounts page has no room for the account list in landscape. This one is in the release
+    notes.
+- **A starter or legendary in the catch panel was not observed** in the device round, where none
+  spawned. It is covered by unit tests only.
+- **The follow-up from 5.6.0's item 9.2 stays open:** observe the update notice on a phone that
+  still runs an older version while a newer release is the latest. The test phone's stable app was
+  updated to 5.7.1 before publication, so it cannot. The dev build's test hook showed the dot and
+  the "What's new" window (`docs/manual-plan-5.7.1.md`, item 3).
+- **Not done, by the release request's scope:** the announcement and the user guide.
 
 ### Open after publication — 5.7.0
 
@@ -317,10 +398,17 @@ to recognise a copy if one survives.
 
 ## Waiting for release — on `main-v5`, not published
 
-Everything merged since the `v5.7.0` tag. None of this has reached users. Read it with
-`git log --first-parent v5.7.0..main-v5` rather than from a list copied here: a row added
+Everything merged since the `v5.7.1` tag. None of this has reached users. Read it with
+`git log --first-parent v5.7.1..main-v5` rather than from a list copied here: a row added
 before its own merge has to name a pull request, and then be replaced by the commit the
 merge produces, which is a second edit this file kept needing.
+
+Until 5.7.1 was published this section read the log from `v5.7.0`. Everything between `v5.7.0`
+and `v5.7.1` shipped in 5.7.1: the reading below of what 5.7.1 carried, and of its web copy, is
+kept as it was written.
+
+**Nothing waits on a branch behind a condition since 2026-12-04:** the web copy of the privacy page
+was published at the 5.7.1 release (see *Publication, in order* under the 5.7.1 release).
 
 Until 5.7.0 was published this section read the log from `v5.6.1`, before 5.6.1 from `v5.6.0`,
 and before 5.6.0 from `v5.5.1`. Everything between `v5.6.1` and `v5.7.0` shipped in 5.7.0: the
@@ -348,7 +436,8 @@ source, and anything merged after `a0bbba4` is not here.
   here. Until the deployment, the route answered 404, which the app reports as not sent.
 - **Not yet on `main-v5`:** the version raised to 5.7.1, the release notes, and the device round.
 
-**One thing waits on a branch behind a condition: the web copy of the privacy page, for 5.7.1.**
+**Until 2026-12-04, one thing waited on a branch behind a condition: the web copy of the privacy
+page, for 5.7.1.** Published then, as above. What follows is kept as it was written.
 - **What:** `tmc/privacy.html`, on the branch `prepare/policies-5.7.1` of
   `unouidol/unouidol.github.io`, head `513093a`, one commit on that repository's `main` at
   `d2fee71` (both read with `git ls-remote` on 2026-12-04). Pushed on 2026-12-03 for #161. No pull
@@ -903,7 +992,12 @@ halves were read from the clone.
   - **Where that rule comes from:** 5d's plan records it, by the owner's reading of #84. The plan
     notes that this sentence is not in #84's description or in the entry.
 
-## 5.7.1 release — merged as `37744e4`, dev round passed; not built, not installed, not published
+## 5.7.1 release — published on 2026-12-04
+
+**Published on 2026-12-04,** as *Published* above records. This section keeps what was written
+before, and *Publication, in order* at its end says what was done. Until then its heading read
+"merged as `37744e4`, dev round passed; not built, not installed, not published".
+
 
 **Prepared on 2026-12-04,** from `main-v5` at `a0bbba4` (#161), and merged the same day as
 `37744e4` (#163). The branch held:
@@ -937,6 +1031,37 @@ the latest release's tag (`welcome_update_notice`), so it needs no change.
    above.
 5. **Publication,** each step after Federico's yes: the web copy of the privacy page first, as
    *Waiting for release* says, then the tag, the release, and the website's fallback.
+
+### Publication, in order — 5.7.1
+
+**Done on 2026-12-04,** with Federico's yes before each step that needed one:
+1. **Federico checked the server side on stream** (his account, not read here): tmc-backend #15
+   live, the Starters and Legendaries uploads stored, the categories kept after a Spawnable
+   upload, no errors.
+2. **R was built from `main-v5` at `f113c9b`** (#164's squash merge, after the round's record) and
+   verified, as *Published* says. Kept on `nbpromec1` in `TMC-5.7.1-round\R`, beside the clone,
+   with its `SHA256SUMS.txt`.
+3. **R's arm64 APK was installed over the published 5.7.0** on the test phone, and Federico
+   confirmed the four points of the release request on it.
+4. **The web copy of the privacy page,** after Federico's "publish".
+   - **Derived:** `tmc/privacy.html` and `tmc/data-deletion.html`, regenerated from the bundled
+     copies at `f113c9b` (4 and 3 `href` substitutions), were byte for byte the files on
+     `prepare/policies-5.7.1` at `513093a`: blobs `8a8ae76` and `233c5ab`. The deletion page's blob
+     was already on that repository's `main`.
+   - **Published:** `main` of `unouidol/unouidol.github.io` was fast-forwarded from `d2fee71` to
+     `513093a` at 12:55:45 UTC, without a merge or a force. The branch was kept.
+   - **Checked live:** Pages built `513093a` at 12:56:15 UTC. The two live pages, fetched at
+     12:56:26 UTC with a cache-busting query string, were byte for byte the derived files:
+     "Last updated: 2026-12-03" and "Last updated: 2026-11-26".
+   - **Checked against the APK:** the copies inside R's arm64 APK are the blobs at `f113c9b` with
+     CRLF line endings, from which the live pages are derived.
+5. **The tag:** `main-v5` was at `f113c9b`, the commit the APKs embed (`AGENTS.md`, step 7), read
+   again immediately before. `v5.7.1` is annotated, tag object `718f7f7`, with the message
+   `Twitch Mini Chat 5.7.1`. `git ls-remote` shows `v5.7.1^{}` at `f113c9b`.
+6. **The release,** `Twitch Mini Chat 5.7.1`, marked latest, as *Published* records.
+7. **The website's fallback,** after Federico's yes: `unouidol/tmc-site#10`, live, as
+   *Open after publication — 5.7.1* records.
+8. **This record,** in a documentation pull request of its own.
 
 ## 5.7.0 release — published on 2026-11-30
 
@@ -1920,18 +2045,34 @@ Two facts that a list of branches does not show, recorded on 2026-11-10 by the o
 
 ## Test device
 
-**Refreshed on 2026-12-04 at 12:06 CET, from the device,** at the end of 5.7.1's dev device round,
-`docs/manual-plan-5.7.1.md`. Read over adb on the OnePlus AC2003 (Android 12): the version, build,
-`lastUpdateTime` and `firstInstallTime` from the package manager, and the sha256 with `sha256sum`
-on the path `pm path` gives.
+**Refreshed on 2026-12-04 at 14:06 CET, from the device,** after 5.7.1's publication. Read over adb
+on the OnePlus AC2003 (Android 12), the same way as below.
+
+| App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
+|---|---|---|---|---|---|
+| Stable | `com.fs.twitchminichat` | 5.7.1 (12) | `f113c9b`, tag `v5.7.1` | `b4620bcd63bfc7fa8ae2907ffed21703706724d7026ed59fd2b9d48c8f056100` | 2026-12-04 13:45:52 |
+| Dev | `com.fs.twitchminichat.dev` | 5.7.1-dev (12) | `37744e4`, on `main-v5`, #163 | `600ad49e7a4bdbe303fc1b52b7f43628435fc15daa381d6321ab61fed5353d23` | 2026-12-04 10:33:56 |
+
+- **The stable app is the published 5.7.1:** R's arm64 APK, installed with `adb install -r` at
+  13:45:52 over the published 5.7.0, which it updated in place (`firstInstallTime` 2026-04-08
+  08:43:49 unchanged). Its sha256 is the published asset's. Federico opened it, as *Published*
+  says. Its spawn alerts are on, by Federico's choice.
+- **The dev app is unchanged since 10:33:56,** as the 12:06 reading below records.
+
+**Until 13:45 on 2026-12-04 this section read as follows, refreshed on 2026-12-04 at 12:06 CET, from
+the device,** at the end of 5.7.1's dev device round, `docs/manual-plan-5.7.1.md`. Its stable row was
+rewritten as history at 14:06, in the past tense; what it says of the dev app still holds. It was
+read over adb on the OnePlus AC2003 (Android 12): the version, build, `lastUpdateTime` and
+`firstInstallTime` from the package manager, and the sha256 with `sha256sum` on the path `pm path`
+gives.
 
 | App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
 |---|---|---|---|---|---|
 | Stable | `com.fs.twitchminichat` | 5.7.0 (11) | `059a8d3`, tag `v5.7.0` | `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c` | 2026-11-30 16:07:00 |
 | Dev | `com.fs.twitchminichat.dev` | 5.7.1-dev (12) | `37744e4`, on `main-v5`, #163 | `600ad49e7a4bdbe303fc1b52b7f43628435fc15daa381d6321ab61fed5353d23` | 2026-12-04 10:33:56 |
 
-- **The stable app is the published 5.7.0, unchanged since 2026-11-30.** Its sha256,
-  `lastUpdateTime` and `firstInstallTime` (2026-04-08 08:43:49) match the earlier readings. It was
+- **The stable app was the published 5.7.0, unchanged since 2026-11-30.** Its sha256,
+  `lastUpdateTime` and `firstInstallTime` (2026-04-08 08:43:49) matched the earlier readings. It was
   not opened. Its spawn alerts are on, by Federico's choice.
 - **The dev app is D, the dev debug build of `main-v5` at `37744e4`,** #163's squash merge.
   - Built on `nbpromec1` with `:app:assembleDevDebug`. `git status --porcelain --untracked-files=all`
