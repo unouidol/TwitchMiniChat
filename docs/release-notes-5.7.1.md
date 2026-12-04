@@ -49,6 +49,14 @@ of `git diff v5.7.0..main-v5 -- app/src/main`. None of this was run.
 - **Added: a Pokédex with nothing missing is not saved.** `pcg_pokedex_categories_empty_list`
   refuses an empty reading (decision D7 of 2026-12-03), because an empty list cannot be told apart
   from a page still loading.
+- **Added: the accounts page has no room for the account list in landscape** (Federico's report
+  and ruling, 2026-12-04, in the 5.7.1 device round). On the test phone, dev build at `37744e4`,
+  landscape 2400×1080, a UI dump of the accounts page had no `recyclerAccounts` node, the Terms of
+  Use button cut at the screen's edge and no version line. `fragment_login.xml` is a vertical
+  `LinearLayout` with no scrolling container, and the list takes only the height left over. That
+  layout is not new: #158 only wrapped the Safety & Privacy button in a `FrameLayout` with the same
+  margin, so 5.7.0 has it too. That is read from the code, not run on 5.7.0. A fix is left for a
+  later release.
 
 <!-- release body begins -->
 ## What is Twitch Mini Chat?
@@ -86,6 +94,7 @@ It installs over your current version and keeps your accounts and settings.
 - **With a larger font size, some messages can still be cut short.** On Android 12 and later, the short message that appears at the bottom of the screen after an erase, or after a login that could not be saved, can be cut off after two lines.
 - **Removing an account can show "Could not remove this account." and then "Account removed".** This is rare: it needs the removal to fail on the phone while the TMC server cannot be reached. The account's data on this phone are deleted either way. If the account is no longer in your list, it is removed, and TMC keeps trying to switch its alerts off on its own, as the dialog says. If it shows up in your list again later, it was not removed: its alert settings are back to their defaults, and its alerts may keep arriving. Remove it again while you have a network connection.
 - If you already have every Pokémon in the categories you filtered (for example every Starter), Update Pokédex saves nothing for them and says so, because an empty list cannot be told apart from a page still loading. Their Dex entry then stays Unknown.
+- **In landscape, the accounts page has no room for the account list.** Hold the phone upright to see and switch accounts.
 
 ## What to download
 

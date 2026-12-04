@@ -29,7 +29,8 @@ latest release** (`releases/latest` returns `v5.7.0`, and `git ls-remote` shows 
 - the web copy of the privacy page waiting on `prepare/policies-5.7.1`, with `git ls-remote` and
   against the bundled copy at `a0bbba4`.
 
-*Published* was not checked again beyond that.
+*Published* was not checked again beyond that. *Test device* was read again over adb at 12:06 CET
+the same day, at the end of 5.7.1's dev device round, with `main-v5` at `37744e4`.
 
 Last verified: **2026-11-30, against `origin/main-v5` at `059a8d3`, with `v5.7.0` published.** The
 pass #64 describes was made for *Published* and *Test device*:
@@ -902,9 +903,10 @@ halves were read from the clone.
   - **Where that rule comes from:** 5d's plan records it, by the owner's reading of #84. The plan
     notes that this sentence is not in #84's description or in the entry.
 
-## 5.7.1 release — prepared on `release/5.7.1`; not built, not installed, not published
+## 5.7.1 release — merged as `37744e4`, dev round passed; not built, not installed, not published
 
-**Prepared on 2026-12-04,** from `main-v5` at `a0bbba4` (#161). The branch holds:
+**Prepared on 2026-12-04,** from `main-v5` at `a0bbba4` (#161), and merged the same day as
+`37744e4` (#163). The branch held:
 - `versionCode` 12 and `versionName` `5.7.1`;
 - the draft release notes, `docs/release-notes-5.7.1.md`, with the checksums as placeholders and
   the "What's new" block between `<!-- tmc:whats-new -->` and `<!-- /tmc:whats-new -->`;
@@ -919,12 +921,21 @@ The reading of 2026-12-04 is under *Waiting for release*.
 the latest release's tag (`welcome_update_notice`), so it needs no change.
 
 **What it waits on, in order,** by `AGENTS.md`'s release procedure:
-1. **This pull request merges,** after continuous integration on its exact head.
+1. **The release pull request merges,** after continuous integration on its exact head. Done:
+   #163 merged as `37744e4`.
 2. **The dev device round,** `docs/manual-plan-5.7.1.md`, on a dev debug build of that merge.
-3. **R is built from `main-v5` at that merge,** on `nbpromec1`, with a clean tree, verified, and
+   Done on 2026-12-04: every item passed, and the results are in that file. Federico ruled that its
+   two findings are known issues for a later release, not changes to 5.7.1:
+   - a wrong filter pressed more than 3 s after the change times out instead of naming the filter;
+   - the accounts page has no room for the account list in landscape. This one is in the release
+     notes.
+3. **Federico checks the server side on stream:** that the categories uploaded in the round are
+   still stored after item 7's `upload_dex_list`, sent at 11:19:09.221 phone time. Nothing below
+   starts before he does.
+4. **R is built from `main-v5` at that merge,** on `nbpromec1`, with a clean tree, verified, and
    installed over the published 5.7.0 on the test phone (steps 4 to 6). Not part of the round
    above.
-4. **Publication,** each step after Federico's yes: the web copy of the privacy page first, as
+5. **Publication,** each step after Federico's yes: the web copy of the privacy page first, as
    *Waiting for release* says, then the tag, the release, and the website's fallback.
 
 ## 5.7.0 release — published on 2026-11-30
@@ -1909,15 +1920,44 @@ Two facts that a list of branches does not show, recorded on 2026-11-10 by the o
 
 ## Test device
 
-**Refreshed on 2026-12-03 at 10:46 CET, from the device,** after #158's second device step. Read
-over adb on the OnePlus AC2003 (Android 12). The version and build number are what the phone's
-package manager reports. The sha256 was read on the phone with `sha256sum` on the path `pm path`
+**Refreshed on 2026-12-04 at 12:06 CET, from the device,** at the end of 5.7.1's dev device round,
+`docs/manual-plan-5.7.1.md`. Read over adb on the OnePlus AC2003 (Android 12): the version, build,
+`lastUpdateTime` and `firstInstallTime` from the package manager, and the sha256 with `sha256sum`
+on the path `pm path` gives.
+
+| App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
+|---|---|---|---|---|---|
+| Stable | `com.fs.twitchminichat` | 5.7.0 (11) | `059a8d3`, tag `v5.7.0` | `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c` | 2026-11-30 16:07:00 |
+| Dev | `com.fs.twitchminichat.dev` | 5.7.1-dev (12) | `37744e4`, on `main-v5`, #163 | `600ad49e7a4bdbe303fc1b52b7f43628435fc15daa381d6321ab61fed5353d23` | 2026-12-04 10:33:56 |
+
+- **The stable app is the published 5.7.0, unchanged since 2026-11-30.** Its sha256,
+  `lastUpdateTime` and `firstInstallTime` (2026-04-08 08:43:49) match the earlier readings. It was
+  not opened. Its spawn alerts are on, by Federico's choice.
+- **The dev app is D, the dev debug build of `main-v5` at `37744e4`,** #163's squash merge.
+  - Built on `nbpromec1` with `:app:assembleDevDebug`. `git status --porcelain --untracked-files=all`
+    printed nothing before and after the build. Its `BuildConfig.GIT_SHA` is `37744e4`, with no `+`.
+    The login screen reads "Version 5.7.1-dev (build 12, 37744e4)".
+  - The built arm64 APK hashed to the sha256 above, and so did the installed one. A copy is kept in
+    `TMC-5.7.1-round` on `nbpromec1`. It was installed with `adb install -r` at 10:33:56
+    (`Success`). `firstInstallTime` 2026-10-05 11:42:01 is unchanged, so the dev app's data was
+    kept.
+  - **Its commit is on `main-v5`,** so the rule at the end of this section asks for no tag, as for
+    `6188e4c` and `5ae4bf2` below.
+  - **The update notice test hook** last stored `v5.7.1`, equal to the installed version, so the
+    dev app shows no update dot.
+  - **Every alert of both dev profiles is off,** read from its preferences at the end of the round.
+- **What it replaced:** #158's `66a7993`, recorded below.
+
+**Until 10:33 on 2026-12-04 this section read as follows, refreshed on 2026-12-03 at 10:46 CET,
+from the device,** after #158's second device step. It was rewritten as history on 2026-12-04, in the past
+tense. It was read over adb on the OnePlus AC2003 (Android 12). The version and build number were what the phone's
+package manager reported. The sha256 was read on the phone with `sha256sum` on the path `pm path`
 gives.
 
 **Read again on 2026-12-04 at 09:51 CET, from the device, the same way: unchanged.** Both apps
-report the version, build, sha256, `lastUpdateTime` and `firstInstallTime` below. The tag
-`device-test/5.7.0-dev-11-66a7993` is on `origin`, read with `git ls-remote`. Neither app was
-opened. The dev app therefore carries none of #159, #160 or #161: their device checks wait for
+reported the version, build, sha256, `lastUpdateTime` and `firstInstallTime` below. The tag
+`device-test/5.7.0-dev-11-66a7993` was on `origin`, read with `git ls-remote`. Neither app was
+opened. The dev app therefore carried none of #159, #160 or #161: their device checks waited for
 5.7.1's round.
 
 | App | Package | Version (build) | Commit | Installed APK, sha256 | Last updated, phone time |
@@ -1925,24 +1965,24 @@ opened. The dev app therefore carries none of #159, #160 or #161: their device c
 | Stable | `com.fs.twitchminichat` | 5.7.0 (11) | `059a8d3`, tag `v5.7.0` | `c4ca0d1851d011e237a6f11785a2fe0ca75e064091ce7e31c0b857bb67274e9c` | 2026-11-30 16:07:00 |
 | Dev | `com.fs.twitchminichat.dev` | 5.7.0-dev (11) | `66a7993`, tag `device-test/5.7.0-dev-11-66a7993`, #158 | `a032c1ee93e683e9f4b07799454b0a1e6a8d78059f0de52c298cd65ce5aa9d3f` | 2026-12-03 10:43:02 |
 
-- **The stable app is the published 5.7.0, unchanged since 2026-11-30:** the same sha256,
+- **The stable app was the published 5.7.0, unchanged since 2026-11-30:** the same sha256,
   `lastUpdateTime` and `firstInstallTime` (2026-04-08 08:43:49) as the 16:27 reading of that day.
   It was not opened.
-- **The dev app is the dev debug build of #158's branch `feat/update-dot` at `66a7993`.**
+- **The dev app was the dev debug build of #158's branch `feat/update-dot` at `66a7993`.**
   - Built on `nbpromec1` with `:app:assembleDevDebug` from the branch's head `66a7993`, with
     `git status --porcelain --untracked-files=all` printing nothing before and after. Its
-    `BuildConfig.GIT_SHA` is `66a7993`, with no `+`, read from the generated source.
+    `BuildConfig.GIT_SHA` was `66a7993`, with no `+`, read from the generated source.
   - The built arm64 APK hashed to the sha256 above, and so did the installed one. It was installed
-    with `adb install -r` at 10:43:02 (`Success`). `firstInstallTime` 2026-10-05 11:42:01 is
+    with `adb install -r` at 10:43:02 (`Success`). `firstInstallTime` 2026-10-05 11:42:01 was
     unchanged, so the dev app's data was kept.
-  - **Its commit is not on `main-v5`.** The tag `device-test/5.7.0-dev-11-66a7993` was pushed and
+  - **Its commit was not on `main-v5`.** The tag `device-test/5.7.0-dev-11-66a7993` was pushed and
     confirmed with `git ls-remote origin`, which showed it on `66a7993`, as the rule at the end of
     this section asks.
-  - **It carries the update notice test hook,** `DebugUpdateNoticeReceiver`, as every devDebug
+  - **It carried the update notice test hook,** `DebugUpdateNoticeReceiver`, as every devDebug
     build from #158 on does. The device step stored a fake latest release through it. The last
-    one stored was `v5.7.0`, equal to the installed version, so the dev app shows no update dot.
-    Dev builds never check the network, so nothing replaces it until another broadcast or a
-    reinstall that clears the data.
+    one stored was `v5.7.0`, equal to the installed version, so the dev app showed no update dot.
+    Dev builds never check the network, so nothing replaced it until another broadcast or a
+    reinstall that cleared the data.
 - **What it replaced, the same morning: the build of #158's earlier head `cb70778`**, installed
   at 10:24:45 for the first device step. Its sha256 began `80ee68b9827e7e6f`, and only that
   prefix was recorded before the APK was rebuilt. It had no tag. The branch reaches `cb70778`.
